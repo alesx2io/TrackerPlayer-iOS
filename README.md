@@ -1,3 +1,11 @@
+> **Tracker Player (iOS)** — this is a fork of [Cosmos Music Player](https://github.com/clquwu/Cosmos-Music-Player) that adds a client for the community-run Ye tracker ([yetracker.cc](https://yetracker.cc)): browse sections and eras, stream, search with filters, download and build playlists. The app is called **Ye Player** on the device.
+>
+> **Unofficial project.** It is not affiliated with, endorsed or sponsored by Ye, his labels or yetracker.cc. No audio, artwork or lyrics are stored in this repository: the app only reads what the tracker makes publicly available. Licensed under the GNU GPLv3, like the original project.
+>
+> Downloads and the companion repository: **[alesx2io/TrackerPlayer](https://github.com/alesx2io/TrackerPlayer)**. Everything below is the original README.
+
+---
+
 # Cosmos Music Player 🎵
 
 [![Download on the App Store](https://developer.apple.com/assets/elements/badges/download-on-the-app-store.svg)](https://apps.apple.com/fr/app/cosmos-offline-music-player/id6751984723?l=en-GB)
