@@ -2684,54 +2684,54 @@ Payload:
     "/var/folders/fx/g_vgp2j9589cbnshvlnr2gkc0000gn/T/XcodeDistPipeline.~~~UbaSF1/Root/Payload/Cosmos Music Player.app/Frameworks/wavpack.framework"
 )'>
 2025-10-04 08:22:03 +0000  codesign output: 
-2025-10-04 08:22:03 +0000  Entitlements for <IDEDistributionItem: 0x600013e786c0; bundleID='dev.clq.Cosmos-Music-Player.Share', path='<DVTFilePath:0x600013e71800:'/Users/clq/Library/Developer/Xcode/Archives/2025-10-03/Cosmos Music Player 03-10-2025, 23.58.xcarchive/Products/Applications/Cosmos Music Player.app/PlugIns/Share.appex'>', codeSigningInfo='<_DVTCodeSigningInformation_Path: 0x600013e78300; isSigned='1', isAdHocSigned='0', signingCertificate='<DVTSigningCertificate: 0x60000a1b9140; name='Apple Development: raphaelboullaylefur@proton.me (8622X2H634)', hash='6EF54658C4E2743AF74BFF18B22B93367F95814D', serialNumber='4DF69901AE11800C690DDC1ACD4F5A63', certificateKinds='(
+2025-10-04 08:22:03 +0000  Entitlements for <IDEDistributionItem: 0x600013e786c0; bundleID='app.yeplayer.ios.Share', path='<DVTFilePath:0x600013e71800:'/Users/clq/Library/Developer/Xcode/Archives/2025-10-03/Cosmos Music Player 03-10-2025, 23.58.xcarchive/Products/Applications/Cosmos Music Player.app/PlugIns/Share.appex'>', codeSigningInfo='<_DVTCodeSigningInformation_Path: 0x600013e78300; isSigned='1', isAdHocSigned='0', signingCertificate='<DVTSigningCertificate: 0x60000a1b9140; name='Apple Development: raphaelboullaylefur@proton.me (8622X2H634)', hash='6EF54658C4E2743AF74BFF18B22B93367F95814D', serialNumber='4DF69901AE11800C690DDC1ACD4F5A63', certificateKinds='(
     "1.2.840.113635.100.6.1.12",
     "1.2.840.113635.100.6.1.2"
 ), issueDate='2025-08-18 14:52:03 +0000''>', entitlements='{
-    "application-identifier" = "PC237X7NGJ.dev.clq.Cosmos-Music-Player.Share";
+    "application-identifier" = "PC237X7NGJ.app.yeplayer.ios.Share";
     "com.apple.developer.team-identifier" = PC237X7NGJ;
     "com.apple.security.application-groups" =     (
-        "group.dev.clq.Cosmos-Music-Player"
+        "group.app.yeplayer.ios"
     );
     "get-task-allow" = 1;
-}', teamID='PC237X7NGJ', identifier='dev.clq.Cosmos-Music-Player.Share', executablePath='<DVTFilePath:0x600013e72220:'/Users/clq/Library/Developer/Xcode/Archives/2025-10-03/Cosmos Music Player 03-10-2025, 23.58.xcarchive/Products/Applications/Cosmos Music Player.app/PlugIns/Share.appex/Share'>', hardenedRuntime='0'>'>: {
-    "application-identifier" = "PC237X7NGJ.dev.clq.Cosmos-Music-Player.Share";
+}', teamID='PC237X7NGJ', identifier='app.yeplayer.ios.Share', executablePath='<DVTFilePath:0x600013e72220:'/Users/clq/Library/Developer/Xcode/Archives/2025-10-03/Cosmos Music Player 03-10-2025, 23.58.xcarchive/Products/Applications/Cosmos Music Player.app/PlugIns/Share.appex/Share'>', hardenedRuntime='0'>'>: {
+    "application-identifier" = "PC237X7NGJ.app.yeplayer.ios.Share";
     "com.apple.developer.team-identifier" = PC237X7NGJ;
     "com.apple.security.application-groups" =     (
-        "group.dev.clq.Cosmos-Music-Player"
+        "group.app.yeplayer.ios"
     );
     "get-task-allow" = 0;
 }
 2025-10-04 08:22:03 +0000  Associated App Clip Identifiers Filter: Skipping because "com.apple.developer.associated-appclip-app-identifiers" is not present
-2025-10-04 08:22:03 +0000  Entitlements for <IDEDistributionItem: 0x600013e786c0; bundleID='dev.clq.Cosmos-Music-Player.Share', path='<DVTFilePath:0x600013e71800:'/Users/clq/Library/Developer/Xcode/Archives/2025-10-03/Cosmos Music Player 03-10-2025, 23.58.xcarchive/Products/Applications/Cosmos Music Player.app/PlugIns/Share.appex'>', codeSigningInfo='<_DVTCodeSigningInformation_Path: 0x600013e78300; isSigned='1', isAdHocSigned='0', signingCertificate='<DVTSigningCertificate: 0x60000a1b9140; name='Apple Development: raphaelboullaylefur@proton.me (8622X2H634)', hash='6EF54658C4E2743AF74BFF18B22B93367F95814D', serialNumber='4DF69901AE11800C690DDC1ACD4F5A63', certificateKinds='(
+2025-10-04 08:22:03 +0000  Entitlements for <IDEDistributionItem: 0x600013e786c0; bundleID='app.yeplayer.ios.Share', path='<DVTFilePath:0x600013e71800:'/Users/clq/Library/Developer/Xcode/Archives/2025-10-03/Cosmos Music Player 03-10-2025, 23.58.xcarchive/Products/Applications/Cosmos Music Player.app/PlugIns/Share.appex'>', codeSigningInfo='<_DVTCodeSigningInformation_Path: 0x600013e78300; isSigned='1', isAdHocSigned='0', signingCertificate='<DVTSigningCertificate: 0x60000a1b9140; name='Apple Development: raphaelboullaylefur@proton.me (8622X2H634)', hash='6EF54658C4E2743AF74BFF18B22B93367F95814D', serialNumber='4DF69901AE11800C690DDC1ACD4F5A63', certificateKinds='(
     "1.2.840.113635.100.6.1.12",
     "1.2.840.113635.100.6.1.2"
 ), issueDate='2025-08-18 14:52:03 +0000''>', entitlements='{
-    "application-identifier" = "PC237X7NGJ.dev.clq.Cosmos-Music-Player.Share";
+    "application-identifier" = "PC237X7NGJ.app.yeplayer.ios.Share";
     "com.apple.developer.team-identifier" = PC237X7NGJ;
     "com.apple.security.application-groups" =     (
-        "group.dev.clq.Cosmos-Music-Player"
+        "group.app.yeplayer.ios"
     );
     "get-task-allow" = 1;
-}', teamID='PC237X7NGJ', identifier='dev.clq.Cosmos-Music-Player.Share', executablePath='<DVTFilePath:0x600013e72220:'/Users/clq/Library/Developer/Xcode/Archives/2025-10-03/Cosmos Music Player 03-10-2025, 23.58.xcarchive/Products/Applications/Cosmos Music Player.app/PlugIns/Share.appex/Share'>', hardenedRuntime='0'>'> are: {
-    "application-identifier" = "PC237X7NGJ.dev.clq.Cosmos-Music-Player.Share";
+}', teamID='PC237X7NGJ', identifier='app.yeplayer.ios.Share', executablePath='<DVTFilePath:0x600013e72220:'/Users/clq/Library/Developer/Xcode/Archives/2025-10-03/Cosmos Music Player 03-10-2025, 23.58.xcarchive/Products/Applications/Cosmos Music Player.app/PlugIns/Share.appex/Share'>', hardenedRuntime='0'>'> are: {
+    "application-identifier" = "PC237X7NGJ.app.yeplayer.ios.Share";
     "com.apple.developer.team-identifier" = PC237X7NGJ;
     "com.apple.security.application-groups" =     (
-        "group.dev.clq.Cosmos-Music-Player"
+        "group.app.yeplayer.ios"
     );
     "get-task-allow" = 0;
 }
-2025-10-04 08:22:03 +0000  Writing entitlements for <IDEDistributionItem: 0x600013e786c0; bundleID='dev.clq.Cosmos-Music-Player.Share', path='<DVTFilePath:0x600013e71800:'/Users/clq/Library/Developer/Xcode/Archives/2025-10-03/Cosmos Music Player 03-10-2025, 23.58.xcarchive/Products/Applications/Cosmos Music Player.app/PlugIns/Share.appex'>', codeSigningInfo='<_DVTCodeSigningInformation_Path: 0x600013e78300; isSigned='1', isAdHocSigned='0', signingCertificate='<DVTSigningCertificate: 0x60000a1b9140; name='Apple Development: raphaelboullaylefur@proton.me (8622X2H634)', hash='6EF54658C4E2743AF74BFF18B22B93367F95814D', serialNumber='4DF69901AE11800C690DDC1ACD4F5A63', certificateKinds='(
+2025-10-04 08:22:03 +0000  Writing entitlements for <IDEDistributionItem: 0x600013e786c0; bundleID='app.yeplayer.ios.Share', path='<DVTFilePath:0x600013e71800:'/Users/clq/Library/Developer/Xcode/Archives/2025-10-03/Cosmos Music Player 03-10-2025, 23.58.xcarchive/Products/Applications/Cosmos Music Player.app/PlugIns/Share.appex'>', codeSigningInfo='<_DVTCodeSigningInformation_Path: 0x600013e78300; isSigned='1', isAdHocSigned='0', signingCertificate='<DVTSigningCertificate: 0x60000a1b9140; name='Apple Development: raphaelboullaylefur@proton.me (8622X2H634)', hash='6EF54658C4E2743AF74BFF18B22B93367F95814D', serialNumber='4DF69901AE11800C690DDC1ACD4F5A63', certificateKinds='(
     "1.2.840.113635.100.6.1.12",
     "1.2.840.113635.100.6.1.2"
 ), issueDate='2025-08-18 14:52:03 +0000''>', entitlements='{
-    "application-identifier" = "PC237X7NGJ.dev.clq.Cosmos-Music-Player.Share";
+    "application-identifier" = "PC237X7NGJ.app.yeplayer.ios.Share";
     "com.apple.developer.team-identifier" = PC237X7NGJ;
     "com.apple.security.application-groups" =     (
-        "group.dev.clq.Cosmos-Music-Player"
+        "group.app.yeplayer.ios"
     );
     "get-task-allow" = 1;
-}', teamID='PC237X7NGJ', identifier='dev.clq.Cosmos-Music-Player.Share', executablePath='<DVTFilePath:0x600013e72220:'/Users/clq/Library/Developer/Xcode/Archives/2025-10-03/Cosmos Music Player 03-10-2025, 23.58.xcarchive/Products/Applications/Cosmos Music Player.app/PlugIns/Share.appex/Share'>', hardenedRuntime='0'>'> to: /var/folders/fx/g_vgp2j9589cbnshvlnr2gkc0000gn/T/XcodeDistPipeline.~~~UbaSF1/entitlements~~~UK9AGa
+}', teamID='PC237X7NGJ', identifier='app.yeplayer.ios.Share', executablePath='<DVTFilePath:0x600013e72220:'/Users/clq/Library/Developer/Xcode/Archives/2025-10-03/Cosmos Music Player 03-10-2025, 23.58.xcarchive/Products/Applications/Cosmos Music Player.app/PlugIns/Share.appex/Share'>', hardenedRuntime='0'>'> to: /var/folders/fx/g_vgp2j9589cbnshvlnr2gkc0000gn/T/XcodeDistPipeline.~~~UbaSF1/entitlements~~~UK9AGa
 2025-10-04 08:22:04 +0000  invoking codesign: <NSConcreteTask: 0x600013440e60; launchPath='/usr/bin/codesign', arguments='(
     "-f",
     "-s",
@@ -2741,7 +2741,7 @@ Payload:
     "--entitlements",
     "/var/folders/fx/g_vgp2j9589cbnshvlnr2gkc0000gn/T/XcodeDistPipeline.~~~UbaSF1/entitlements~~~UK9AGa",
     "--requirements",
-    "=designated => anchor apple generic and identifier \"dev.clq.Cosmos-Music-Player.Share\" and certificate leaf[subject.CN] = \"Apple Distribution: Raphael Boullay Le Fur (PC237X7NGJ)\" and certificate 1[field.1.2.840.113635.100.6.2.1] /* exists */",
+    "=designated => anchor apple generic and identifier \"app.yeplayer.ios.Share\" and certificate leaf[subject.CN] = \"Apple Distribution: Raphael Boullay Le Fur (PC237X7NGJ)\" and certificate 1[field.1.2.840.113635.100.6.2.1] /* exists */",
     "--preserve-metadata=identifier,flags,runtime,launch-constraints,library-constraints",
     "--omit-adhoc-flag",
     "--team-identifier",
@@ -2752,7 +2752,7 @@ Payload:
     "/var/folders/fx/g_vgp2j9589cbnshvlnr2gkc0000gn/T/XcodeDistPipeline.~~~UbaSF1/Root/Payload/Cosmos Music Player.app/PlugIns/Share.appex"
 )'>
 2025-10-04 08:22:04 +0000  codesign output: /var/folders/fx/g_vgp2j9589cbnshvlnr2gkc0000gn/T/XcodeDistPipeline.~~~UbaSF1/Root/Payload/Cosmos Music Player.app/PlugIns/Share.appex: replacing existing signature
-/var/folders/fx/g_vgp2j9589cbnshvlnr2gkc0000gn/T/XcodeDistPipeline.~~~UbaSF1/Root/Payload/Cosmos Music Player.app/PlugIns/Share.appex: signed bundle with Mach-O thin (arm64) [dev.clq.Cosmos-Music-Player.Share]
+/var/folders/fx/g_vgp2j9589cbnshvlnr2gkc0000gn/T/XcodeDistPipeline.~~~UbaSF1/Root/Payload/Cosmos Music Player.app/PlugIns/Share.appex: signed bundle with Mach-O thin (arm64) [app.yeplayer.ios.Share]
 2025-10-04 08:22:04 +0000  Remote code signing '/var/folders/fx/g_vgp2j9589cbnshvlnr2gkc0000gn/T/XcodeDistPipeline.~~~UbaSF1/Root/Payload/Cosmos Music Player.app/PlugIns/Share.appex' with signature slices '[<DVTCodeSignatureSlice: 0x60000c654660; architecture='arm64', cmsDigest='<DVTCodeSignatureHash: 0x600005531ac0; digestAlgorithmDescription='sha256', cdHashHexEncoded='e75c5f93cb97b00d3e6d3a484bab0ddf9c5cd5b95be85b9d2f293884a5dcb620'>', codeSignatureHashes='{(
     <DVTCodeSignatureHash: 0x6000055309e0; digestAlgorithmDescription='sha256', cdHashHexEncoded='e75c5f93cb97b00d3e6d3a484bab0ddf9c5cd5b95be85b9d2f293884a5dcb620'>
 )}', cmsHexEncoded=''>]' and configuration 'RemoteSigningToolConfiguration(path: <DVTFilePath:0x600013e71c80:'/var/folders/fx/g_vgp2j9589cbnshvlnr2gkc0000gn/T/XcodeDistPipeline.~~~UbaSF1/Root/Payload/Cosmos Music Player.app/PlugIns/Share.appex'>, signingCertificate: <DVTSigningCertificate: 0x60000a1bd080; name='Apple Distribution: Raphael Boullay Le Fur (PC237X7NGJ)', hash='90B3662A18B962192571D0A1691A769791AC241B', serialNumber='4337CD52D82A75045F1501FEE60C374A', certificateKinds='(
@@ -2982,54 +2982,54 @@ Payload:
     "/var/folders/fx/g_vgp2j9589cbnshvlnr2gkc0000gn/T/XcodeDistPipeline.~~~UbaSF1/Root/Payload/Cosmos Music Player.app/PlugIns/Share.appex"
 )'>
 2025-10-04 08:22:04 +0000  codesign output: 
-2025-10-04 08:22:04 +0000  Entitlements for <IDEDistributionItem: 0x600013e7f780; bundleID='dev.clq.Cosmos-Music-Player.SiriIntentsExtension', path='<DVTFilePath:0x60000ffca450:'/Users/clq/Library/Developer/Xcode/Archives/2025-10-03/Cosmos Music Player 03-10-2025, 23.58.xcarchive/Products/Applications/Cosmos Music Player.app/PlugIns/SiriIntentsExtension.appex'>', codeSigningInfo='<_DVTCodeSigningInformation_Path: 0x600013e7c900; isSigned='1', isAdHocSigned='0', signingCertificate='<DVTSigningCertificate: 0x600006e04e40; name='Apple Development: raphaelboullaylefur@proton.me (8622X2H634)', hash='6EF54658C4E2743AF74BFF18B22B93367F95814D', serialNumber='4DF69901AE11800C690DDC1ACD4F5A63', certificateKinds='(
+2025-10-04 08:22:04 +0000  Entitlements for <IDEDistributionItem: 0x600013e7f780; bundleID='app.yeplayer.ios.SiriIntentsExtension', path='<DVTFilePath:0x60000ffca450:'/Users/clq/Library/Developer/Xcode/Archives/2025-10-03/Cosmos Music Player 03-10-2025, 23.58.xcarchive/Products/Applications/Cosmos Music Player.app/PlugIns/SiriIntentsExtension.appex'>', codeSigningInfo='<_DVTCodeSigningInformation_Path: 0x600013e7c900; isSigned='1', isAdHocSigned='0', signingCertificate='<DVTSigningCertificate: 0x600006e04e40; name='Apple Development: raphaelboullaylefur@proton.me (8622X2H634)', hash='6EF54658C4E2743AF74BFF18B22B93367F95814D', serialNumber='4DF69901AE11800C690DDC1ACD4F5A63', certificateKinds='(
     "1.2.840.113635.100.6.1.12",
     "1.2.840.113635.100.6.1.2"
 ), issueDate='2025-08-18 14:52:03 +0000''>', entitlements='{
-    "application-identifier" = "PC237X7NGJ.dev.clq.Cosmos-Music-Player.SiriIntentsExtension";
+    "application-identifier" = "PC237X7NGJ.app.yeplayer.ios.SiriIntentsExtension";
     "com.apple.developer.team-identifier" = PC237X7NGJ;
     "com.apple.security.application-groups" =     (
-        "group.dev.clq.Cosmos-Music-Player"
+        "group.app.yeplayer.ios"
     );
     "get-task-allow" = 1;
-}', teamID='PC237X7NGJ', identifier='dev.clq.Cosmos-Music-Player.SiriIntentsExtension', executablePath='<DVTFilePath:0x60000ffca1b0:'/Users/clq/Library/Developer/Xcode/Archives/2025-10-03/Cosmos Music Player 03-10-2025, 23.58.xcarchive/Products/Applications/Cosmos Music Player.app/PlugIns/SiriIntentsExtension.appex/SiriIntentsExtension'>', hardenedRuntime='0'>'>: {
-    "application-identifier" = "PC237X7NGJ.dev.clq.Cosmos-Music-Player.SiriIntentsExtension";
+}', teamID='PC237X7NGJ', identifier='app.yeplayer.ios.SiriIntentsExtension', executablePath='<DVTFilePath:0x60000ffca1b0:'/Users/clq/Library/Developer/Xcode/Archives/2025-10-03/Cosmos Music Player 03-10-2025, 23.58.xcarchive/Products/Applications/Cosmos Music Player.app/PlugIns/SiriIntentsExtension.appex/SiriIntentsExtension'>', hardenedRuntime='0'>'>: {
+    "application-identifier" = "PC237X7NGJ.app.yeplayer.ios.SiriIntentsExtension";
     "com.apple.developer.team-identifier" = PC237X7NGJ;
     "com.apple.security.application-groups" =     (
-        "group.dev.clq.Cosmos-Music-Player"
+        "group.app.yeplayer.ios"
     );
     "get-task-allow" = 0;
 }
 2025-10-04 08:22:04 +0000  Associated App Clip Identifiers Filter: Skipping because "com.apple.developer.associated-appclip-app-identifiers" is not present
-2025-10-04 08:22:04 +0000  Entitlements for <IDEDistributionItem: 0x600013e7f780; bundleID='dev.clq.Cosmos-Music-Player.SiriIntentsExtension', path='<DVTFilePath:0x60000ffca450:'/Users/clq/Library/Developer/Xcode/Archives/2025-10-03/Cosmos Music Player 03-10-2025, 23.58.xcarchive/Products/Applications/Cosmos Music Player.app/PlugIns/SiriIntentsExtension.appex'>', codeSigningInfo='<_DVTCodeSigningInformation_Path: 0x600013e7c900; isSigned='1', isAdHocSigned='0', signingCertificate='<DVTSigningCertificate: 0x60000a184900; name='Apple Development: raphaelboullaylefur@proton.me (8622X2H634)', hash='6EF54658C4E2743AF74BFF18B22B93367F95814D', serialNumber='4DF69901AE11800C690DDC1ACD4F5A63', certificateKinds='(
+2025-10-04 08:22:04 +0000  Entitlements for <IDEDistributionItem: 0x600013e7f780; bundleID='app.yeplayer.ios.SiriIntentsExtension', path='<DVTFilePath:0x60000ffca450:'/Users/clq/Library/Developer/Xcode/Archives/2025-10-03/Cosmos Music Player 03-10-2025, 23.58.xcarchive/Products/Applications/Cosmos Music Player.app/PlugIns/SiriIntentsExtension.appex'>', codeSigningInfo='<_DVTCodeSigningInformation_Path: 0x600013e7c900; isSigned='1', isAdHocSigned='0', signingCertificate='<DVTSigningCertificate: 0x60000a184900; name='Apple Development: raphaelboullaylefur@proton.me (8622X2H634)', hash='6EF54658C4E2743AF74BFF18B22B93367F95814D', serialNumber='4DF69901AE11800C690DDC1ACD4F5A63', certificateKinds='(
     "1.2.840.113635.100.6.1.12",
     "1.2.840.113635.100.6.1.2"
 ), issueDate='2025-08-18 14:52:03 +0000''>', entitlements='{
-    "application-identifier" = "PC237X7NGJ.dev.clq.Cosmos-Music-Player.SiriIntentsExtension";
+    "application-identifier" = "PC237X7NGJ.app.yeplayer.ios.SiriIntentsExtension";
     "com.apple.developer.team-identifier" = PC237X7NGJ;
     "com.apple.security.application-groups" =     (
-        "group.dev.clq.Cosmos-Music-Player"
+        "group.app.yeplayer.ios"
     );
     "get-task-allow" = 1;
-}', teamID='PC237X7NGJ', identifier='dev.clq.Cosmos-Music-Player.SiriIntentsExtension', executablePath='<DVTFilePath:0x60000ffca1b0:'/Users/clq/Library/Developer/Xcode/Archives/2025-10-03/Cosmos Music Player 03-10-2025, 23.58.xcarchive/Products/Applications/Cosmos Music Player.app/PlugIns/SiriIntentsExtension.appex/SiriIntentsExtension'>', hardenedRuntime='0'>'> are: {
-    "application-identifier" = "PC237X7NGJ.dev.clq.Cosmos-Music-Player.SiriIntentsExtension";
+}', teamID='PC237X7NGJ', identifier='app.yeplayer.ios.SiriIntentsExtension', executablePath='<DVTFilePath:0x60000ffca1b0:'/Users/clq/Library/Developer/Xcode/Archives/2025-10-03/Cosmos Music Player 03-10-2025, 23.58.xcarchive/Products/Applications/Cosmos Music Player.app/PlugIns/SiriIntentsExtension.appex/SiriIntentsExtension'>', hardenedRuntime='0'>'> are: {
+    "application-identifier" = "PC237X7NGJ.app.yeplayer.ios.SiriIntentsExtension";
     "com.apple.developer.team-identifier" = PC237X7NGJ;
     "com.apple.security.application-groups" =     (
-        "group.dev.clq.Cosmos-Music-Player"
+        "group.app.yeplayer.ios"
     );
     "get-task-allow" = 0;
 }
-2025-10-04 08:22:04 +0000  Writing entitlements for <IDEDistributionItem: 0x600013e7f780; bundleID='dev.clq.Cosmos-Music-Player.SiriIntentsExtension', path='<DVTFilePath:0x60000ffca450:'/Users/clq/Library/Developer/Xcode/Archives/2025-10-03/Cosmos Music Player 03-10-2025, 23.58.xcarchive/Products/Applications/Cosmos Music Player.app/PlugIns/SiriIntentsExtension.appex'>', codeSigningInfo='<_DVTCodeSigningInformation_Path: 0x600013e7c900; isSigned='1', isAdHocSigned='0', signingCertificate='<DVTSigningCertificate: 0x60000a189080; name='Apple Development: raphaelboullaylefur@proton.me (8622X2H634)', hash='6EF54658C4E2743AF74BFF18B22B93367F95814D', serialNumber='4DF69901AE11800C690DDC1ACD4F5A63', certificateKinds='(
+2025-10-04 08:22:04 +0000  Writing entitlements for <IDEDistributionItem: 0x600013e7f780; bundleID='app.yeplayer.ios.SiriIntentsExtension', path='<DVTFilePath:0x60000ffca450:'/Users/clq/Library/Developer/Xcode/Archives/2025-10-03/Cosmos Music Player 03-10-2025, 23.58.xcarchive/Products/Applications/Cosmos Music Player.app/PlugIns/SiriIntentsExtension.appex'>', codeSigningInfo='<_DVTCodeSigningInformation_Path: 0x600013e7c900; isSigned='1', isAdHocSigned='0', signingCertificate='<DVTSigningCertificate: 0x60000a189080; name='Apple Development: raphaelboullaylefur@proton.me (8622X2H634)', hash='6EF54658C4E2743AF74BFF18B22B93367F95814D', serialNumber='4DF69901AE11800C690DDC1ACD4F5A63', certificateKinds='(
     "1.2.840.113635.100.6.1.12",
     "1.2.840.113635.100.6.1.2"
 ), issueDate='2025-08-18 14:52:03 +0000''>', entitlements='{
-    "application-identifier" = "PC237X7NGJ.dev.clq.Cosmos-Music-Player.SiriIntentsExtension";
+    "application-identifier" = "PC237X7NGJ.app.yeplayer.ios.SiriIntentsExtension";
     "com.apple.developer.team-identifier" = PC237X7NGJ;
     "com.apple.security.application-groups" =     (
-        "group.dev.clq.Cosmos-Music-Player"
+        "group.app.yeplayer.ios"
     );
     "get-task-allow" = 1;
-}', teamID='PC237X7NGJ', identifier='dev.clq.Cosmos-Music-Player.SiriIntentsExtension', executablePath='<DVTFilePath:0x60000ffca1b0:'/Users/clq/Library/Developer/Xcode/Archives/2025-10-03/Cosmos Music Player 03-10-2025, 23.58.xcarchive/Products/Applications/Cosmos Music Player.app/PlugIns/SiriIntentsExtension.appex/SiriIntentsExtension'>', hardenedRuntime='0'>'> to: /var/folders/fx/g_vgp2j9589cbnshvlnr2gkc0000gn/T/XcodeDistPipeline.~~~UbaSF1/entitlements~~~DdYSi5
+}', teamID='PC237X7NGJ', identifier='app.yeplayer.ios.SiriIntentsExtension', executablePath='<DVTFilePath:0x60000ffca1b0:'/Users/clq/Library/Developer/Xcode/Archives/2025-10-03/Cosmos Music Player 03-10-2025, 23.58.xcarchive/Products/Applications/Cosmos Music Player.app/PlugIns/SiriIntentsExtension.appex/SiriIntentsExtension'>', hardenedRuntime='0'>'> to: /var/folders/fx/g_vgp2j9589cbnshvlnr2gkc0000gn/T/XcodeDistPipeline.~~~UbaSF1/entitlements~~~DdYSi5
 2025-10-04 08:22:04 +0000  invoking codesign: <NSConcreteTask: 0x600013484f50; launchPath='/usr/bin/codesign', arguments='(
     "-f",
     "-s",
@@ -3039,7 +3039,7 @@ Payload:
     "--entitlements",
     "/var/folders/fx/g_vgp2j9589cbnshvlnr2gkc0000gn/T/XcodeDistPipeline.~~~UbaSF1/entitlements~~~DdYSi5",
     "--requirements",
-    "=designated => anchor apple generic and identifier \"dev.clq.Cosmos-Music-Player.SiriIntentsExtension\" and certificate leaf[subject.CN] = \"Apple Distribution: Raphael Boullay Le Fur (PC237X7NGJ)\" and certificate 1[field.1.2.840.113635.100.6.2.1] /* exists */",
+    "=designated => anchor apple generic and identifier \"app.yeplayer.ios.SiriIntentsExtension\" and certificate leaf[subject.CN] = \"Apple Distribution: Raphael Boullay Le Fur (PC237X7NGJ)\" and certificate 1[field.1.2.840.113635.100.6.2.1] /* exists */",
     "--preserve-metadata=identifier,flags,runtime,launch-constraints,library-constraints",
     "--omit-adhoc-flag",
     "--team-identifier",
@@ -3050,7 +3050,7 @@ Payload:
     "/var/folders/fx/g_vgp2j9589cbnshvlnr2gkc0000gn/T/XcodeDistPipeline.~~~UbaSF1/Root/Payload/Cosmos Music Player.app/PlugIns/SiriIntentsExtension.appex"
 )'>
 2025-10-04 08:22:05 +0000  codesign output: /var/folders/fx/g_vgp2j9589cbnshvlnr2gkc0000gn/T/XcodeDistPipeline.~~~UbaSF1/Root/Payload/Cosmos Music Player.app/PlugIns/SiriIntentsExtension.appex: replacing existing signature
-/var/folders/fx/g_vgp2j9589cbnshvlnr2gkc0000gn/T/XcodeDistPipeline.~~~UbaSF1/Root/Payload/Cosmos Music Player.app/PlugIns/SiriIntentsExtension.appex: signed bundle with Mach-O thin (arm64) [dev.clq.Cosmos-Music-Player.SiriIntentsExtension]
+/var/folders/fx/g_vgp2j9589cbnshvlnr2gkc0000gn/T/XcodeDistPipeline.~~~UbaSF1/Root/Payload/Cosmos Music Player.app/PlugIns/SiriIntentsExtension.appex: signed bundle with Mach-O thin (arm64) [app.yeplayer.ios.SiriIntentsExtension]
 2025-10-04 08:22:05 +0000  Remote code signing '/var/folders/fx/g_vgp2j9589cbnshvlnr2gkc0000gn/T/XcodeDistPipeline.~~~UbaSF1/Root/Payload/Cosmos Music Player.app/PlugIns/SiriIntentsExtension.appex' with signature slices '[<DVTCodeSignatureSlice: 0x60000c648c90; architecture='arm64', cmsDigest='<DVTCodeSignatureHash: 0x600005525480; digestAlgorithmDescription='sha256', cdHashHexEncoded='3267e4e8e87dace0a450fce064a65c408f0ce9e7b0c999f2316c0db04e6237d9'>', codeSignatureHashes='{(
     <DVTCodeSignatureHash: 0x600005525d60; digestAlgorithmDescription='sha256', cdHashHexEncoded='3267e4e8e87dace0a450fce064a65c408f0ce9e7b0c999f2316c0db04e6237d9'>
 )}', cmsHexEncoded=''>]' and configuration 'RemoteSigningToolConfiguration(path: <DVTFilePath:0x60000ff547e0:'/var/folders/fx/g_vgp2j9589cbnshvlnr2gkc0000gn/T/XcodeDistPipeline.~~~UbaSF1/Root/Payload/Cosmos Music Player.app/PlugIns/SiriIntentsExtension.appex'>, signingCertificate: <DVTSigningCertificate: 0x60000a1840c0; name='Apple Distribution: Raphael Boullay Le Fur (PC237X7NGJ)', hash='90B3662A18B962192571D0A1691A769791AC241B', serialNumber='4337CD52D82A75045F1501FEE60C374A', certificateKinds='(
@@ -3276,14 +3276,14 @@ Payload:
     "/var/folders/fx/g_vgp2j9589cbnshvlnr2gkc0000gn/T/XcodeDistPipeline.~~~UbaSF1/Root/Payload/Cosmos Music Player.app/PlugIns/SiriIntentsExtension.appex"
 )'>
 2025-10-04 08:22:05 +0000  codesign output: 
-2025-10-04 08:22:05 +0000  Entitlements for <IDEDistributionItem: 0x600013e773c0; bundleID='dev.clq.Cosmos-Music-Player', path='<DVTFilePath:0x60000a477180:'/Users/clq/Library/Developer/Xcode/Archives/2025-10-03/Cosmos Music Player 03-10-2025, 23.58.xcarchive/Products/Applications/Cosmos Music Player.app'>', codeSigningInfo='<_DVTCodeSigningInformation_Path: 0x600013e7c120; isSigned='1', isAdHocSigned='0', signingCertificate='<DVTSigningCertificate: 0x60000a184240; name='Apple Development: raphaelboullaylefur@proton.me (8622X2H634)', hash='6EF54658C4E2743AF74BFF18B22B93367F95814D', serialNumber='4DF69901AE11800C690DDC1ACD4F5A63', certificateKinds='(
+2025-10-04 08:22:05 +0000  Entitlements for <IDEDistributionItem: 0x600013e773c0; bundleID='app.yeplayer.ios', path='<DVTFilePath:0x60000a477180:'/Users/clq/Library/Developer/Xcode/Archives/2025-10-03/Cosmos Music Player 03-10-2025, 23.58.xcarchive/Products/Applications/Cosmos Music Player.app'>', codeSigningInfo='<_DVTCodeSigningInformation_Path: 0x600013e7c120; isSigned='1', isAdHocSigned='0', signingCertificate='<DVTSigningCertificate: 0x60000a184240; name='Apple Development: raphaelboullaylefur@proton.me (8622X2H634)', hash='6EF54658C4E2743AF74BFF18B22B93367F95814D', serialNumber='4DF69901AE11800C690DDC1ACD4F5A63', certificateKinds='(
     "1.2.840.113635.100.6.1.12",
     "1.2.840.113635.100.6.1.2"
 ), issueDate='2025-08-18 14:52:03 +0000''>', entitlements='{
-    "application-identifier" = "PC237X7NGJ.dev.clq.Cosmos-Music-Player";
+    "application-identifier" = "PC237X7NGJ.app.yeplayer.ios";
     "com.apple.developer.carplay-audio" = 1;
     "com.apple.developer.icloud-container-identifiers" =     (
-        "iCloud.dev.clq.Cosmos-Music-Player"
+        "iCloud.app.yeplayer.ios"
     );
     "com.apple.developer.icloud-services" =     (
         CloudDocuments,
@@ -3292,18 +3292,18 @@ Payload:
     "com.apple.developer.siri" = 1;
     "com.apple.developer.team-identifier" = PC237X7NGJ;
     "com.apple.developer.ubiquity-container-identifiers" =     (
-        "iCloud.dev.clq.Cosmos-Music-Player"
+        "iCloud.app.yeplayer.ios"
     );
     "com.apple.security.application-groups" =     (
-        "group.dev.clq.Cosmos-Music-Player"
+        "group.app.yeplayer.ios"
     );
     "get-task-allow" = 1;
-}', teamID='PC237X7NGJ', identifier='dev.clq.Cosmos-Music-Player', executablePath='<DVTFilePath:0x60000bb6ee00:'/Users/clq/Library/Developer/Xcode/Archives/2025-10-03/Cosmos Music Player 03-10-2025, 23.58.xcarchive/Products/Applications/Cosmos Music Player.app/Cosmos Music Player'>', hardenedRuntime='0'>'>: {
-    "application-identifier" = "PC237X7NGJ.dev.clq.Cosmos-Music-Player";
+}', teamID='PC237X7NGJ', identifier='app.yeplayer.ios', executablePath='<DVTFilePath:0x60000bb6ee00:'/Users/clq/Library/Developer/Xcode/Archives/2025-10-03/Cosmos Music Player 03-10-2025, 23.58.xcarchive/Products/Applications/Cosmos Music Player.app/Cosmos Music Player'>', hardenedRuntime='0'>'>: {
+    "application-identifier" = "PC237X7NGJ.app.yeplayer.ios";
     "com.apple.developer.carplay-audio" = 1;
     "com.apple.developer.icloud-container-environment" = Production;
     "com.apple.developer.icloud-container-identifiers" =     (
-        "iCloud.dev.clq.Cosmos-Music-Player"
+        "iCloud.app.yeplayer.ios"
     );
     "com.apple.developer.icloud-services" =     (
         CloudDocuments,
@@ -3312,22 +3312,22 @@ Payload:
     "com.apple.developer.siri" = 1;
     "com.apple.developer.team-identifier" = PC237X7NGJ;
     "com.apple.developer.ubiquity-container-identifiers" =     (
-        "iCloud.dev.clq.Cosmos-Music-Player"
+        "iCloud.app.yeplayer.ios"
     );
     "com.apple.security.application-groups" =     (
-        "group.dev.clq.Cosmos-Music-Player"
+        "group.app.yeplayer.ios"
     );
     "get-task-allow" = 0;
 }
 2025-10-04 08:22:05 +0000  Associated App Clip Identifiers Filter: Skipping because "com.apple.developer.associated-appclip-app-identifiers" is not present
-2025-10-04 08:22:05 +0000  Entitlements for <IDEDistributionItem: 0x600013e773c0; bundleID='dev.clq.Cosmos-Music-Player', path='<DVTFilePath:0x60000a477180:'/Users/clq/Library/Developer/Xcode/Archives/2025-10-03/Cosmos Music Player 03-10-2025, 23.58.xcarchive/Products/Applications/Cosmos Music Player.app'>', codeSigningInfo='<_DVTCodeSigningInformation_Path: 0x600013e7c120; isSigned='1', isAdHocSigned='0', signingCertificate='<DVTSigningCertificate: 0x60000a180cc0; name='Apple Development: raphaelboullaylefur@proton.me (8622X2H634)', hash='6EF54658C4E2743AF74BFF18B22B93367F95814D', serialNumber='4DF69901AE11800C690DDC1ACD4F5A63', certificateKinds='(
+2025-10-04 08:22:05 +0000  Entitlements for <IDEDistributionItem: 0x600013e773c0; bundleID='app.yeplayer.ios', path='<DVTFilePath:0x60000a477180:'/Users/clq/Library/Developer/Xcode/Archives/2025-10-03/Cosmos Music Player 03-10-2025, 23.58.xcarchive/Products/Applications/Cosmos Music Player.app'>', codeSigningInfo='<_DVTCodeSigningInformation_Path: 0x600013e7c120; isSigned='1', isAdHocSigned='0', signingCertificate='<DVTSigningCertificate: 0x60000a180cc0; name='Apple Development: raphaelboullaylefur@proton.me (8622X2H634)', hash='6EF54658C4E2743AF74BFF18B22B93367F95814D', serialNumber='4DF69901AE11800C690DDC1ACD4F5A63', certificateKinds='(
     "1.2.840.113635.100.6.1.12",
     "1.2.840.113635.100.6.1.2"
 ), issueDate='2025-08-18 14:52:03 +0000''>', entitlements='{
-    "application-identifier" = "PC237X7NGJ.dev.clq.Cosmos-Music-Player";
+    "application-identifier" = "PC237X7NGJ.app.yeplayer.ios";
     "com.apple.developer.carplay-audio" = 1;
     "com.apple.developer.icloud-container-identifiers" =     (
-        "iCloud.dev.clq.Cosmos-Music-Player"
+        "iCloud.app.yeplayer.ios"
     );
     "com.apple.developer.icloud-services" =     (
         CloudDocuments,
@@ -3336,18 +3336,18 @@ Payload:
     "com.apple.developer.siri" = 1;
     "com.apple.developer.team-identifier" = PC237X7NGJ;
     "com.apple.developer.ubiquity-container-identifiers" =     (
-        "iCloud.dev.clq.Cosmos-Music-Player"
+        "iCloud.app.yeplayer.ios"
     );
     "com.apple.security.application-groups" =     (
-        "group.dev.clq.Cosmos-Music-Player"
+        "group.app.yeplayer.ios"
     );
     "get-task-allow" = 1;
-}', teamID='PC237X7NGJ', identifier='dev.clq.Cosmos-Music-Player', executablePath='<DVTFilePath:0x60000bb6ee00:'/Users/clq/Library/Developer/Xcode/Archives/2025-10-03/Cosmos Music Player 03-10-2025, 23.58.xcarchive/Products/Applications/Cosmos Music Player.app/Cosmos Music Player'>', hardenedRuntime='0'>'> are: {
-    "application-identifier" = "PC237X7NGJ.dev.clq.Cosmos-Music-Player";
+}', teamID='PC237X7NGJ', identifier='app.yeplayer.ios', executablePath='<DVTFilePath:0x60000bb6ee00:'/Users/clq/Library/Developer/Xcode/Archives/2025-10-03/Cosmos Music Player 03-10-2025, 23.58.xcarchive/Products/Applications/Cosmos Music Player.app/Cosmos Music Player'>', hardenedRuntime='0'>'> are: {
+    "application-identifier" = "PC237X7NGJ.app.yeplayer.ios";
     "com.apple.developer.carplay-audio" = 1;
     "com.apple.developer.icloud-container-environment" = Production;
     "com.apple.developer.icloud-container-identifiers" =     (
-        "iCloud.dev.clq.Cosmos-Music-Player"
+        "iCloud.app.yeplayer.ios"
     );
     "com.apple.developer.icloud-services" =     (
         CloudDocuments,
@@ -3356,21 +3356,21 @@ Payload:
     "com.apple.developer.siri" = 1;
     "com.apple.developer.team-identifier" = PC237X7NGJ;
     "com.apple.developer.ubiquity-container-identifiers" =     (
-        "iCloud.dev.clq.Cosmos-Music-Player"
+        "iCloud.app.yeplayer.ios"
     );
     "com.apple.security.application-groups" =     (
-        "group.dev.clq.Cosmos-Music-Player"
+        "group.app.yeplayer.ios"
     );
     "get-task-allow" = 0;
 }
-2025-10-04 08:22:05 +0000  Writing entitlements for <IDEDistributionItem: 0x600013e773c0; bundleID='dev.clq.Cosmos-Music-Player', path='<DVTFilePath:0x60000a477180:'/Users/clq/Library/Developer/Xcode/Archives/2025-10-03/Cosmos Music Player 03-10-2025, 23.58.xcarchive/Products/Applications/Cosmos Music Player.app'>', codeSigningInfo='<_DVTCodeSigningInformation_Path: 0x600013e7c120; isSigned='1', isAdHocSigned='0', signingCertificate='<DVTSigningCertificate: 0x60000a1889c0; name='Apple Development: raphaelboullaylefur@proton.me (8622X2H634)', hash='6EF54658C4E2743AF74BFF18B22B93367F95814D', serialNumber='4DF69901AE11800C690DDC1ACD4F5A63', certificateKinds='(
+2025-10-04 08:22:05 +0000  Writing entitlements for <IDEDistributionItem: 0x600013e773c0; bundleID='app.yeplayer.ios', path='<DVTFilePath:0x60000a477180:'/Users/clq/Library/Developer/Xcode/Archives/2025-10-03/Cosmos Music Player 03-10-2025, 23.58.xcarchive/Products/Applications/Cosmos Music Player.app'>', codeSigningInfo='<_DVTCodeSigningInformation_Path: 0x600013e7c120; isSigned='1', isAdHocSigned='0', signingCertificate='<DVTSigningCertificate: 0x60000a1889c0; name='Apple Development: raphaelboullaylefur@proton.me (8622X2H634)', hash='6EF54658C4E2743AF74BFF18B22B93367F95814D', serialNumber='4DF69901AE11800C690DDC1ACD4F5A63', certificateKinds='(
     "1.2.840.113635.100.6.1.12",
     "1.2.840.113635.100.6.1.2"
 ), issueDate='2025-08-18 14:52:03 +0000''>', entitlements='{
-    "application-identifier" = "PC237X7NGJ.dev.clq.Cosmos-Music-Player";
+    "application-identifier" = "PC237X7NGJ.app.yeplayer.ios";
     "com.apple.developer.carplay-audio" = 1;
     "com.apple.developer.icloud-container-identifiers" =     (
-        "iCloud.dev.clq.Cosmos-Music-Player"
+        "iCloud.app.yeplayer.ios"
     );
     "com.apple.developer.icloud-services" =     (
         CloudDocuments,
@@ -3379,13 +3379,13 @@ Payload:
     "com.apple.developer.siri" = 1;
     "com.apple.developer.team-identifier" = PC237X7NGJ;
     "com.apple.developer.ubiquity-container-identifiers" =     (
-        "iCloud.dev.clq.Cosmos-Music-Player"
+        "iCloud.app.yeplayer.ios"
     );
     "com.apple.security.application-groups" =     (
-        "group.dev.clq.Cosmos-Music-Player"
+        "group.app.yeplayer.ios"
     );
     "get-task-allow" = 1;
-}', teamID='PC237X7NGJ', identifier='dev.clq.Cosmos-Music-Player', executablePath='<DVTFilePath:0x60000bb6ee00:'/Users/clq/Library/Developer/Xcode/Archives/2025-10-03/Cosmos Music Player 03-10-2025, 23.58.xcarchive/Products/Applications/Cosmos Music Player.app/Cosmos Music Player'>', hardenedRuntime='0'>'> to: /var/folders/fx/g_vgp2j9589cbnshvlnr2gkc0000gn/T/XcodeDistPipeline.~~~UbaSF1/entitlements~~~Zy9T7K
+}', teamID='PC237X7NGJ', identifier='app.yeplayer.ios', executablePath='<DVTFilePath:0x60000bb6ee00:'/Users/clq/Library/Developer/Xcode/Archives/2025-10-03/Cosmos Music Player 03-10-2025, 23.58.xcarchive/Products/Applications/Cosmos Music Player.app/Cosmos Music Player'>', hardenedRuntime='0'>'> to: /var/folders/fx/g_vgp2j9589cbnshvlnr2gkc0000gn/T/XcodeDistPipeline.~~~UbaSF1/entitlements~~~Zy9T7K
 2025-10-04 08:22:05 +0000  invoking codesign: <NSConcreteTask: 0x600013443a70; launchPath='/usr/bin/codesign', arguments='(
     "-f",
     "-s",
@@ -3395,7 +3395,7 @@ Payload:
     "--entitlements",
     "/var/folders/fx/g_vgp2j9589cbnshvlnr2gkc0000gn/T/XcodeDistPipeline.~~~UbaSF1/entitlements~~~Zy9T7K",
     "--requirements",
-    "=designated => anchor apple generic and identifier \"dev.clq.Cosmos-Music-Player\" and certificate leaf[subject.CN] = \"Apple Distribution: Raphael Boullay Le Fur (PC237X7NGJ)\" and certificate 1[field.1.2.840.113635.100.6.2.1] /* exists */",
+    "=designated => anchor apple generic and identifier \"app.yeplayer.ios\" and certificate leaf[subject.CN] = \"Apple Distribution: Raphael Boullay Le Fur (PC237X7NGJ)\" and certificate 1[field.1.2.840.113635.100.6.2.1] /* exists */",
     "--preserve-metadata=identifier,flags,runtime,launch-constraints,library-constraints",
     "--omit-adhoc-flag",
     "--team-identifier",
@@ -3406,7 +3406,7 @@ Payload:
     "/var/folders/fx/g_vgp2j9589cbnshvlnr2gkc0000gn/T/XcodeDistPipeline.~~~UbaSF1/Root/Payload/Cosmos Music Player.app"
 )'>
 2025-10-04 08:22:05 +0000  codesign output: /var/folders/fx/g_vgp2j9589cbnshvlnr2gkc0000gn/T/XcodeDistPipeline.~~~UbaSF1/Root/Payload/Cosmos Music Player.app: replacing existing signature
-/var/folders/fx/g_vgp2j9589cbnshvlnr2gkc0000gn/T/XcodeDistPipeline.~~~UbaSF1/Root/Payload/Cosmos Music Player.app: signed app bundle with Mach-O thin (arm64) [dev.clq.Cosmos-Music-Player]
+/var/folders/fx/g_vgp2j9589cbnshvlnr2gkc0000gn/T/XcodeDistPipeline.~~~UbaSF1/Root/Payload/Cosmos Music Player.app: signed app bundle with Mach-O thin (arm64) [app.yeplayer.ios]
 2025-10-04 08:22:05 +0000  Remote code signing '/var/folders/fx/g_vgp2j9589cbnshvlnr2gkc0000gn/T/XcodeDistPipeline.~~~UbaSF1/Root/Payload/Cosmos Music Player.app' with signature slices '[<DVTCodeSignatureSlice: 0x60000c667cf0; architecture='arm64', cmsDigest='<DVTCodeSignatureHash: 0x600005524c80; digestAlgorithmDescription='sha256', cdHashHexEncoded='9065ef6900e7636b0e12aac8ff30e6e64bc32b4bc29572f54a218d5261cc6110'>', codeSignatureHashes='{(
     <DVTCodeSignatureHash: 0x6000055249c0; digestAlgorithmDescription='sha256', cdHashHexEncoded='9065ef6900e7636b0e12aac8ff30e6e64bc32b4bc29572f54a218d5261cc6110'>
 )}', cmsHexEncoded=''>]' and configuration 'RemoteSigningToolConfiguration(path: <DVTFilePath:0x60000a443210:'/var/folders/fx/g_vgp2j9589cbnshvlnr2gkc0000gn/T/XcodeDistPipeline.~~~UbaSF1/Root/Payload/Cosmos Music Player.app'>, signingCertificate: <DVTSigningCertificate: 0x60000a180540; name='Apple Distribution: Raphael Boullay Le Fur (PC237X7NGJ)', hash='90B3662A18B962192571D0A1691A769791AC241B', serialNumber='4337CD52D82A75045F1501FEE60C374A', certificateKinds='(

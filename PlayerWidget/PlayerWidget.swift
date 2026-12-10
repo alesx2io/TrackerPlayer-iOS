@@ -2,238 +2,362 @@
 //  PlayerWidget.swift
 //  PlayerWidget
 //
-//  Now Playing Widget for Cosmos Music Player
+//  Ye Player: widget "In riproduzione" in stile Apple Music. Lo sfondo prende il colore della
+//  copertina (come la pagina dell'album nell'app) e i pulsanti precedente, play/pausa e successivo
+//  funzionano dalla Home senza aprire l'app (vedi YeWidgetControls.swift).
 //
 
 import WidgetKit
 import SwiftUI
 import AppIntents
+import UIKit
 
-// MARK: - Color Extension
-fileprivate extension Color {
-    init(hex: String) {
-        let hex = hex.trimmingCharacters(in: CharacterSet.alphanumerics.inverted)
-        var int: UInt64 = 0
-        Scanner(string: hex).scanHexInt64(&int)
-        let a, r, g, b: UInt64
-        switch hex.count {
-        case 3: (a, r, g, b) = (255, (int >> 8) * 17, (int >> 4 & 0xF) * 17, (int & 0xF) * 17)
-        case 6: (a, r, g, b) = (255, int >> 16, int >> 8 & 0xFF, int & 0xFF)
-        case 8: (a, r, g, b) = (int >> 24, int >> 16 & 0xFF, int >> 8 & 0xFF, int & 0xFF)
-        default: (a, r, g, b) = (255, 255, 107, 157)
-        }
-        self.init(.sRGB, red: Double(r) / 255, green: Double(g) / 255, blue: Double(b) / 255, opacity: Double(a) / 255)
-    }
+// MARK: - Stile
+
+/// Come mostrare la copertina. Sono due widget distinti nella galleria e non un'opzione di "Modifica
+/// widget": quella passa dai metadati degli App Intents, che con l'app ri-firmata possono non essere
+/// trovati, e allora iOS lascia il widget sullo scheletro grigio.
+enum YeNowPlayingStyle: String {
+    case artwork
+    case fullBleed
 }
 
-// MARK: - Widget Timeline Provider
+// MARK: - Timeline
+
+struct WidgetEntry: TimelineEntry {
+    let date: Date
+    let trackData: WidgetTrackData?
+    let artwork: UIImage?
+    /// Colore principale della copertina, già scurito quanto basta per il testo bianco.
+    let tint: Color
+    var style: YeNowPlayingStyle = .artwork
+}
+
 struct PlayerWidgetProvider: TimelineProvider {
+    let style: YeNowPlayingStyle
+    private static let fallbackTint = Color(red: 0.22, green: 0.20, blue: 0.24)
+
     func placeholder(in context: Context) -> WidgetEntry {
         WidgetEntry(
             date: Date(),
-            trackData: WidgetTrackData(
-                trackId: "placeholder",
-                title: "Song Title",
-                artist: "Artist Name",
-                isPlaying: false,
-                backgroundColorHex: "FF6B9D"
-            )
+            trackData: WidgetTrackData(trackId: "placeholder", title: String(localized: "Brano"), artist: "Kanye West", isPlaying: true, backgroundColorHex: ""),
+            artwork: nil,
+            tint: Self.fallbackTint
         )
     }
 
     func getSnapshot(in context: Context, completion: @escaping (WidgetEntry) -> Void) {
-        let entry: WidgetEntry
-        if let trackData = WidgetDataManager.shared.getCurrentTrack() {
-            entry = WidgetEntry(date: Date(), trackData: trackData)
-        } else {
-            entry = WidgetEntry(
-                date: Date(),
-                trackData: WidgetTrackData(
-                    trackId: "none",
-                    title: "No Music Playing",
-                    artist: "Open Cosmos to start",
-                    isPlaying: false,
-                    backgroundColorHex: "FF6B9D"
-                )
-            )
-        }
-        completion(entry)
+        completion(currentEntry())
     }
 
     func getTimeline(in context: Context, completion: @escaping (Timeline<WidgetEntry>) -> Void) {
-        print("🔄 Widget Timeline: getTimeline called")
-        let currentDate = Date()
-        let entry: WidgetEntry
+        YeAppGroup.captureWidgetErrors()
+        let entry = currentEntry()
+        YeAppGroup.recordWidgetRun("now playing \(style.rawValue) \(context.family)", entry.trackData == nil ? "no song" : (entry.artwork == nil ? "no cover" : "ok"))
+        // L'app aggiorna il widget a ogni cambio di brano o di stato; questo è solo un ripiego.
+        let next = Date().addingTimeInterval(entry.trackData?.isPlaying == true ? 15 * 60 : 60 * 60)
+        completion(Timeline(entries: [entry], policy: .after(next)))
+    }
 
-        if let trackData = WidgetDataManager.shared.getCurrentTrack() {
-            print("✅ Widget Timeline: Got track data - \(trackData.title)")
-            entry = WidgetEntry(date: currentDate, trackData: trackData)
-        } else {
-            print("⚠️ Widget Timeline: No track data available, showing placeholder")
-            entry = WidgetEntry(
-                date: currentDate,
-                trackData: WidgetTrackData(
-                    trackId: "none",
-                    title: "No Music Playing",
-                    artist: "Open Cosmos to start",
-                    isPlaying: false,
-                    backgroundColorHex: "FF6B9D"
-                )
-            )
+    private func currentEntry() -> WidgetEntry {
+        let track = WidgetDataManager.shared.getCurrentTrack()
+        let image = track == nil ? nil : WidgetDataManager.shared.getArtwork().flatMap { YeWidgetImage.load($0) }
+        return WidgetEntry(
+            date: Date(),
+            trackData: track,
+            artwork: image,
+            tint: image.map(Self.tint(for:)) ?? Self.fallbackTint,
+            style: style
+        )
+    }
+
+    /// Colore medio della copertina, scurito finché il testo bianco si legge bene.
+    private static func tint(for image: UIImage) -> Color {
+        guard let cg = image.cgImage else { return fallbackTint }
+        var pixel = [UInt8](repeating: 0, count: 4)
+        let drawn: Bool = pixel.withUnsafeMutableBytes { buffer in
+            guard let context = CGContext(
+                data: buffer.baseAddress, width: 1, height: 1, bitsPerComponent: 8, bytesPerRow: 4,
+                space: CGColorSpaceCreateDeviceRGB(), bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue
+            ) else { return false }
+            context.interpolationQuality = .medium
+            context.draw(cg, in: CGRect(x: 0, y: 0, width: 1, height: 1))
+            return true
         }
-
-        // Refresh every 15 seconds when music is playing
-        let nextUpdate = entry.trackData.isPlaying ? Date().addingTimeInterval(15) : Date().addingTimeInterval(60)
-        print("⏰ Widget Timeline: Next update in \(entry.trackData.isPlaying ? "15" : "60") seconds")
-        let timeline = Timeline(entries: [entry], policy: .after(nextUpdate))
-        completion(timeline)
+        guard drawn else { return fallbackTint }
+        var r = Double(pixel[0]) / 255, g = Double(pixel[1]) / 255, b = Double(pixel[2]) / 255
+        // Luminanza percepita: oltre 0,45 il bianco non si legge, quindi si scurisce.
+        let luminance = 0.2126 * r + 0.7152 * g + 0.0722 * b
+        let scale = (luminance > 0.45 ? 0.45 / luminance : 1) * 0.92
+        r *= scale; g *= scale; b *= scale
+        return Color(red: r, green: g, blue: b)
     }
 }
 
-// MARK: - Widget Entry
-struct WidgetEntry: TimelineEntry {
-    let date: Date
-    let trackData: WidgetTrackData
-}
+// MARK: - Views
 
-// MARK: - Widget View
 struct PlayerWidgetView: View {
     let entry: WidgetEntry
-    @Environment(\.widgetFamily) var family
+    @Environment(\.widgetFamily) private var family
 
     var body: some View {
-        switch family {
-        case .systemMedium:
-            MediumWidgetView(entry: entry)
-        default:
-            MediumWidgetView(entry: entry)
+        Group {
+            switch (family, entry.style == .fullBleed && entry.artwork != nil) {
+            case (.systemSmall, true): SmallFullBleedView(entry: entry)
+            case (_, true): MediumFullBleedView(entry: entry)
+            case (.systemSmall, false): SmallNowPlayingView(entry: entry)
+            default: MediumNowPlayingView(entry: entry)
+            }
         }
+        .widgetURL(URL(string: "yeplayer://player"))
     }
 }
 
-// MARK: - Medium Widget (Main)
-struct MediumWidgetView: View {
+/// La copertina (o un segnaposto) con gli angoli e l'ombra delle copertine di Apple Music.
+private struct WidgetArtwork: View {
+    let image: UIImage?
+    let size: CGFloat
+    let corner: CGFloat
+
+    var body: some View {
+        Group {
+            if let image {
+                Image(uiImage: image)
+                    .resizable()
+                    .widgetAccentedRenderingMode(.fullColor)
+                    .aspectRatio(contentMode: .fill)
+            } else {
+                ZStack {
+                    Color.white.opacity(0.12)
+                    Image(systemName: "music.note")
+                        .font(.system(size: size * 0.36, weight: .regular))
+                        .foregroundStyle(.white.opacity(0.7))
+                }
+            }
+        }
+        .frame(width: size, height: size)
+        .clipShape(RoundedRectangle(cornerRadius: corner, style: .continuous))
+        .shadow(color: .black.opacity(0.25), radius: 6, y: 3)
+    }
+}
+
+/// Precedente, play/pausa, successivo: i simboli e le proporzioni dei controlli di Apple Music.
+/// (Niente Liquid Glass: `glassEffect` nei widget non viene disegnato e fa sparire i pulsanti.)
+private struct TransportControls: View {
+    let isPlaying: Bool
+
+    var body: some View {
+        HStack(spacing: 0) {
+            Button(intent: YeWidgetPreviousIntent()) { symbol("backward.fill", size: 20) }
+            Button(intent: YeWidgetPlayPauseIntent()) {
+                symbol(isPlaying ? "pause.fill" : "play.fill", size: 26)
+                    .contentTransition(.symbolEffect(.replace))
+            }
+            Button(intent: YeWidgetNextIntent()) { symbol("forward.fill", size: 20) }
+        }
+        .buttonStyle(.plain)
+        .foregroundStyle(.white)
+        .widgetAccentable()
+    }
+
+    private func symbol(_ name: String, size: CGFloat) -> some View {
+        Image(systemName: name)
+            .font(.system(size: size))
+            .frame(maxWidth: .infinity, minHeight: 36)
+            .contentShape(Rectangle())
+    }
+}
+
+/// Medio: copertina a sinistra, titolo e artista a destra, comandi sotto, sfondo del colore della copertina.
+struct MediumNowPlayingView: View {
     let entry: WidgetEntry
 
-    private var themeColor: Color {
-        Color(hex: entry.trackData.backgroundColorHex)
+    var body: some View {
+        HStack(alignment: .top, spacing: 14) {
+            WidgetArtwork(image: entry.artwork, size: 126, corner: 12)
+            VStack(alignment: .leading, spacing: 2) {
+                Text(entry.trackData?.isPlaying == true ? "IN RIPRODUZIONE" : "IN PAUSA")
+                    .font(.system(size: 10, weight: .semibold))
+                    .foregroundStyle(.white.opacity(0.6))
+                Text(entry.trackData?.title ?? String(localized: "Nessun brano"))
+                    .font(.system(size: 15, weight: .semibold))
+                    .foregroundStyle(.white)
+                    .lineLimit(2)
+                    .widgetAccentable()
+                Text(entry.trackData?.artist ?? String(localized: "Apri Ye Player per ascoltare"))
+                    .font(.system(size: 13))
+                    .foregroundStyle(.white.opacity(0.7))
+                    .lineLimit(1)
+                Spacer(minLength: 4)
+                if entry.trackData != nil {
+                    TransportControls(isPlaying: entry.trackData?.isPlaying == true)
+                }
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+        }
+        .padding(14)
     }
+}
+
+/// Piccolo: copertina in alto a sinistra, play/pausa in alto a destra, titolo e artista in basso.
+struct SmallNowPlayingView: View {
+    let entry: WidgetEntry
 
     var body: some View {
-        ZStack {
-            // Gradient background matching app design
-            LinearGradient(
-                gradient: Gradient(colors: [
-                    themeColor.opacity(0.2),
-                    themeColor.opacity(0.05)
-                ]),
-                startPoint: .topLeading,
-                endPoint: .bottomTrailing
-            )
-
-            // Glass effect overlay
-            Color.white.opacity(0.1)
-
-            // Content
-            HStack(spacing: 16) {
-                // Album Artwork (Left) - loaded from file to avoid 4MB UserDefaults limit
-                if let artworkData = WidgetDataManager.shared.getArtwork(),
-                   let uiImage = UIImage(data: artworkData) {
-                    Image(uiImage: uiImage)
-                        .resizable()
-                        .widgetAccentedRenderingMode(.fullColor)
-                        .aspectRatio(contentMode: .fill)
-                        .frame(width: 130, height: 130)
-                        .clipShape(RoundedRectangle(cornerRadius: 16))
-                        .shadow(color: .black.opacity(0.2), radius: 10, x: 0, y: 5)
-                } else {
-                    ZStack {
-                        RoundedRectangle(cornerRadius: 16)
-                            .fill(
-                                LinearGradient(
-                                    gradient: Gradient(colors: [
-                                        themeColor.opacity(0.4),
-                                        themeColor.opacity(0.2)
-                                    ]),
-                                    startPoint: .topLeading,
-                                    endPoint: .bottomTrailing
-                                )
-                            )
-                        Image(systemName: "music.note")
-                            .font(.system(size: 40, weight: .light))
-                            .foregroundColor(.white.opacity(0.8))
+        VStack(alignment: .leading, spacing: 0) {
+            HStack(alignment: .top) {
+                WidgetArtwork(image: entry.artwork, size: 64, corner: 9)
+                Spacer(minLength: 0)
+                if entry.trackData != nil {
+                    Button(intent: YeWidgetPlayPauseIntent()) {
+                        Image(systemName: entry.trackData?.isPlaying == true ? "pause.fill" : "play.fill")
+                            .font(.system(size: 15, weight: .semibold))
+                            .foregroundStyle(entry.tint)
+                            .frame(width: 36, height: 36)
+                            .background(.white, in: Circle())
                     }
-                    .frame(width: 130, height: 130)
-                    .shadow(color: .black.opacity(0.2), radius: 10, x: 0, y: 5)
+                    .buttonStyle(.plain)
+                    .widgetAccentable()
                 }
-
-                // Track Info and Controls (Right)
-                VStack(alignment: .leading, spacing: 10) {
-                    // Track info
-                    VStack(alignment: .leading, spacing: 4) {
-                        Text(entry.trackData.title)
-                            .font(.system(size: 14, weight: .semibold))
-                            .foregroundColor(.primary)
-                            .lineLimit(2)
-                            .minimumScaleFactor(0.8)
-
-                        Text(entry.trackData.artist)
-                            .font(.system(size: 11, weight: .medium))
-                            .foregroundColor(.secondary)
-                            .lineLimit(1)
-                    }
-
-                    Spacer()
-
-                    // Status indicator
-                    HStack(spacing: 8) {
-                        if entry.trackData.isPlaying {
-                            Image(systemName: "waveform")
-                                .font(.system(size: 14, weight: .semibold))
-                                .foregroundStyle(
-                                    LinearGradient(
-                                        colors: [themeColor, themeColor.opacity(0.8)],
-                                        startPoint: .leading,
-                                        endPoint: .trailing
-                                    )
-                                )
-                                .symbolEffect(.variableColor.iterative, isActive: true)
-
-                            Text("Now Playing")
-                                .font(.system(size: 11, weight: .medium))
-                                .foregroundColor(themeColor)
-                        } else {
-                            Image(systemName: "pause.circle.fill")
-                                .font(.system(size: 14, weight: .medium))
-                                .foregroundColor(.secondary)
-
-                            Text("Paused")
-                                .font(.system(size: 11, weight: .medium))
-                                .foregroundColor(.secondary)
-                        }
-                    }
-                }
-                .padding(.vertical, 4)
             }
-            .padding(16)
+            Spacer(minLength: 6)
+            Text(entry.trackData?.title ?? String(localized: "Nessun brano"))
+                .font(.system(size: 13, weight: .semibold))
+                .foregroundStyle(.white)
+                .lineLimit(2)
+                .widgetAccentable()
+            Text(entry.trackData?.artist ?? String(localized: "Apri Ye Player"))
+                .font(.system(size: 12))
+                .foregroundStyle(.white.opacity(0.7))
+                .lineLimit(1)
+        }
+        .padding(14)
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+    }
+}
+
+/// Copertina a tutto schermo: l'immagine riempie il widget, una sfumatura scura in basso tiene
+/// leggibili titolo e comandi (come le schede "In riproduzione" di Apple Music).
+private struct FullBleedBackground: View {
+    let image: UIImage
+    var body: some View {
+        GeometryReader { geo in
+            Image(uiImage: image)
+                .resizable()
+                .widgetAccentedRenderingMode(.fullColor)
+                .aspectRatio(contentMode: .fill)
+                .frame(width: geo.size.width, height: geo.size.height)
+                .clipped()
+                .overlay(
+                    LinearGradient(
+                        colors: [.black.opacity(0.0), .black.opacity(0.15), .black.opacity(0.7)],
+                        startPoint: .top, endPoint: .bottom
+                    )
+                )
         }
     }
 }
 
-// MARK: - Widget Configuration
-struct PlayerWidget: Widget {
-    let kind: String = "PlayerWidget"
+struct SmallFullBleedView: View {
+    let entry: WidgetEntry
 
-    var body: some WidgetConfiguration {
-        StaticConfiguration(kind: kind, provider: PlayerWidgetProvider()) { entry in
-            PlayerWidgetView(entry: entry)
-                .containerBackground(for: .widget) {
-                    Color.clear
+    var body: some View {
+        VStack(alignment: .leading, spacing: 0) {
+            HStack {
+                Spacer(minLength: 0)
+                Button(intent: YeWidgetPlayPauseIntent()) {
+                    Image(systemName: entry.trackData?.isPlaying == true ? "pause.fill" : "play.fill")
+                        .font(.system(size: 14, weight: .semibold))
+                        .foregroundStyle(.white)
+                        .frame(width: 34, height: 34)
+                        .background(.ultraThinMaterial, in: Circle())
+                        .environment(\.colorScheme, .dark)
                 }
+                .buttonStyle(.plain)
+                .widgetAccentable()
+            }
+            Spacer(minLength: 0)
+            Text(entry.trackData?.title ?? "")
+                .font(.system(size: 13, weight: .semibold)).foregroundStyle(.white).lineLimit(2)
+                .shadow(color: .black.opacity(0.4), radius: 3)
+                .widgetAccentable()
+            Text(entry.trackData?.artist ?? "")
+                .font(.system(size: 12)).foregroundStyle(.white.opacity(0.8)).lineLimit(1)
+                .shadow(color: .black.opacity(0.4), radius: 3)
         }
-        .configurationDisplayName("Now Playing")
-        .description("Control your music playback from your home screen")
-        .supportedFamilies([.systemMedium])
+        .padding(12)
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+    }
+}
+
+struct MediumFullBleedView: View {
+    let entry: WidgetEntry
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 2) {
+            Text(entry.trackData?.isPlaying == true ? "IN RIPRODUZIONE" : "IN PAUSA")
+                .font(.system(size: 10, weight: .semibold))
+                .foregroundStyle(.white.opacity(0.75))
+                .shadow(color: .black.opacity(0.4), radius: 3)
+            Spacer(minLength: 0)
+            HStack(alignment: .bottom, spacing: 12) {
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(entry.trackData?.title ?? "")
+                        .font(.system(size: 16, weight: .semibold)).foregroundStyle(.white).lineLimit(2)
+                        .widgetAccentable()
+                    Text(entry.trackData?.artist ?? "")
+                        .font(.system(size: 13)).foregroundStyle(.white.opacity(0.8)).lineLimit(1)
+                }
+                .shadow(color: .black.opacity(0.4), radius: 3)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                TransportControls(isPlaying: entry.trackData?.isPlaying == true)
+                    .frame(width: 150)
+                    .shadow(color: .black.opacity(0.4), radius: 3)
+            }
+        }
+        .padding(14)
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+    }
+}
+
+// MARK: - Configuration
+
+/// Copertina piccola, sfondo del suo colore.
+struct PlayerWidget: Widget {
+    var body: some WidgetConfiguration {
+        StaticConfiguration(kind: "PlayerWidget", provider: PlayerWidgetProvider(style: .artwork)) { entry in
+            PlayerWidgetView(entry: entry).containerBackground(for: .widget) { NowPlayingBackground(entry: entry) }
+        }
+        .configurationDisplayName("In riproduzione")
+        .description("Il brano che stai ascoltando, con i comandi per mettere in pausa e cambiare brano.")
+        .supportedFamilies([.systemSmall, .systemMedium])
         .contentMarginsDisabled()
+    }
+}
+
+/// La copertina riempie tutto il widget.
+struct PlayerCoverWidget: Widget {
+    var body: some WidgetConfiguration {
+        StaticConfiguration(kind: "PlayerCoverWidget", provider: PlayerWidgetProvider(style: .fullBleed)) { entry in
+            PlayerWidgetView(entry: entry).containerBackground(for: .widget) { NowPlayingBackground(entry: entry) }
+        }
+        .configurationDisplayName("In riproduzione, copertina intera")
+        .description("La copertina riempie il widget, con titolo e comandi sopra.")
+        .supportedFamilies([.systemSmall, .systemMedium])
+        .contentMarginsDisabled()
+    }
+}
+
+private struct NowPlayingBackground: View {
+    let entry: WidgetEntry
+
+    var body: some View {
+        if entry.style == .fullBleed, let artwork = entry.artwork {
+            FullBleedBackground(image: artwork)
+        } else {
+            // Colore della copertina in alto che scurisce verso il basso, come la pagina dell'album
+            // nell'app. Nelle Home tinte o trasparenti di iOS 26 il sistema lo toglie.
+            LinearGradient(colors: [entry.tint, entry.tint.mix(with: .black, by: 0.45)], startPoint: .top, endPoint: .bottom)
+        }
     }
 }

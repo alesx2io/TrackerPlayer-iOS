@@ -29,7 +29,8 @@ struct ScreenSpecificBackgroundView: View {
     let screen: ScreenType
 
     var body: some View {
-        HaloBackground(line: HaloLine(for: screen))
+        // Ye Player: con la foto del tema attiva lo sfondo è la foto.
+        YeThemeBackdrop(line: HaloLine(for: screen))
     }
 }
 
@@ -74,6 +75,13 @@ enum HaloStyle: String, CaseIterable, Identifiable {
     case glow
     /// No halo: the plain system background.
     case none
+    // Ye Player: altre animazioni (vedi YeHaloExtras.swift).
+    case mesh
+    case bokeh
+    case waves
+    case stars
+
+    var isYeExtra: Bool { [.mesh, .bokeh, .waves, .stars].contains(self) }
 
     static let storageKey = "cosmos.haloStyle"
     static let motionKey = "cosmos.haloMotion"
@@ -95,6 +103,10 @@ enum HaloStyle: String, CaseIterable, Identifiable {
         case .classic: return Localized.haloClassic
         case .glow: return Localized.haloGlow
         case .none: return Localized.haloNone
+        case .mesh: return String(localized: "Mesh")
+        case .bokeh: return String(localized: "Bokeh")
+        case .waves: return String(localized: "Onde")
+        case .stars: return String(localized: "Stelle")
         }
     }
 }
@@ -128,6 +140,9 @@ struct HaloBackground: View {
     @State private var courseSeed = UInt64.random(in: 0...UInt64.max)
     private var form: Int { formOverride ?? storedForm }
     @AppStorage(HaloStyle.motionKey) private var allowsMotion = true
+    @AppStorage(YePrefs.haloSpeed) private var yeHaloSpeed = 1.0
+    @State private var yeScroll = YeScrollActivity.shared
+    @AppStorage(YePrefs.haloFPS) private var yeHaloFPS = 30
     @Environment(\.colorScheme) private var colorScheme
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.scenePhase) private var scenePhase
@@ -156,7 +171,7 @@ struct HaloBackground: View {
     /// Also still once nobody has touched the app for a while (see
     /// `HaloActivity`): an untouched screen - Home left open, the player
     /// watched while listening - drew it for nothing.
-    private var isPaused: Bool { scenePhase != .active || !isVisible || activity.isIdle }
+    private var isPaused: Bool { scenePhase != .active || !isVisible || activity.isIdle || yeScroll.isScrolling }
 
     /// The drift is a few points a second - under a point and a half per
     /// frame at 15 fps even on an iPad's short side, on a band blurred by
@@ -220,7 +235,8 @@ struct HaloBackground: View {
             if isStill {
                 HaloSilk(style: style, isMini: isMini, form: form, courseSeed: courseSeed, line: line, color: color, intensity: intensity, isDark: colorScheme == .dark, size: geometry.size, phase: 0)
             } else {
-                TimelineView(.animation(minimumInterval: Self.frameInterval, paused: isPaused)) { context in
+                // Ye Player: fluidità (fotogrammi al secondo) e velocità scelte in Aspetto.
+                TimelineView(.animation(minimumInterval: 1.0 / Double(max(10, yeHaloFPS)), paused: isPaused)) { context in
                     // One event per drawn frame: Points of Interest then shows
                     // the halo's real frame rate, and that it stops when hidden.
                     let _ = Perf.event("Halo frame")
@@ -237,7 +253,7 @@ struct HaloBackground: View {
                         // The drift clock, not the wall clock: it stands
                         // still while the app is idle, so the halo picks up
                         // where it stopped instead of jumping ahead.
-                        phase: activity.driftTime(at: context.date)
+                        phase: activity.driftTime(at: context.date) * yeHaloSpeed
                     )
                 }
             }
@@ -334,7 +350,7 @@ private struct HaloSilk: View {
         case .aurora: return Self.aurora
         case .lines: return Self.lines
         case .classic: return Self.classic
-        case .glow, .none: return []
+        case .glow, .none, .mesh, .bokeh, .waves, .stars: return []
         }
     }
 
@@ -400,7 +416,9 @@ private struct HaloSilk: View {
 
     var body: some View {
         let short = max(min(size.width, size.height), 1)
-        if style == .glow {
+        if style.isYeExtra {
+            YeHaloExtra(style: style, color: color, intensity: intensity, isDark: isDark, size: size, phase: phase)
+        } else if style == .glow {
             Canvas { context, canvasSize in
                 drawCornerGlow(in: &context, size: canvasSize, short: short)
             }
@@ -462,21 +480,43 @@ private struct HaloSilk: View {
         // Breathing: the pool swells and dims over about twelve seconds, and
         // drifts a little off its corner.
         let breath = sin(phase * 0.5)
-        let centre = CGPoint(
-            x: line.start.x * canvas.width + CGFloat(sin(phase * 0.13)) * short * 0.08,
-            y: line.start.y * canvas.height + CGFloat(cos(phase * 0.11)) * short * 0.08
-        )
-        let radius = max(canvas.width, canvas.height) * (0.75 + 0.06 * CGFloat(breath))
+        let drift = CGSize(width: CGFloat(sin(phase * 0.13)) * short * 0.08, height: CGFloat(cos(phase * 0.11)) * short * 0.08)
+        // Ye Player: forma del bagliore scelta in Aspetto (0 = angolo, come Cosmos).
+        let variant = UserDefaults.standard.integer(forKey: YePrefs.haloVariant)
+        let anchors: [UnitPoint]
+        switch variant {
+        case 1: anchors = [UnitPoint(x: 0.5, y: -0.05)]
+        case 2: anchors = [UnitPoint(x: 0.5, y: 1.05)]
+        case 3, 5: anchors = [UnitPoint(x: 0.5, y: 0.45)]
+        case 4: anchors = [line.start, UnitPoint(x: 1 - line.start.x, y: 1 - line.start.y)]
+        default: anchors = [line.start]
+        }
+        let scale: CGFloat = variant == 3 ? 0.55 : (variant == 4 ? 0.6 : (variant == 1 || variant == 2 ? 0.7 : 0.75))
         let intensity = self.intensity * (0.82 + 0.18 * breath)
-        let rect = CGRect(x: centre.x - radius, y: centre.y - radius, width: radius * 2, height: radius * 2)
-        context.fill(Path(ellipseIn: rect), with: .radialGradient(
-            Gradient(stops: [
-                .init(color: color.opacity(intensity * 0.9), location: 0),
-                .init(color: color.opacity(intensity * 0.35), location: 0.45),
-                .init(color: color.opacity(0), location: 1),
-            ]),
-            center: centre, startRadius: 0, endRadius: radius
-        ))
+        for (index, anchor) in anchors.enumerated() {
+            let sign: CGFloat = index == 0 ? 1 : -1
+            let centre = CGPoint(x: anchor.x * canvas.width + drift.width * sign, y: anchor.y * canvas.height + drift.height * sign)
+            let radius = max(canvas.width, canvas.height) * (scale + 0.06 * CGFloat(breath))
+            let rect = CGRect(x: centre.x - radius, y: centre.y - radius, width: radius * 2, height: radius * 2)
+            let stops: [Gradient.Stop]
+            if variant == 5 {
+                // Anello che pulsa: centro vuoto, luce su un cerchio che si allarga e si stringe.
+                let ring = 0.55 + 0.12 * CGFloat(breath)
+                stops = [
+                    .init(color: color.opacity(0), location: 0),
+                    .init(color: color.opacity(0), location: max(0, ring - 0.25)),
+                    .init(color: color.opacity(intensity * 0.85), location: ring),
+                    .init(color: color.opacity(0), location: min(1, ring + 0.3)),
+                ]
+            } else {
+                stops = [
+                    .init(color: color.opacity(intensity * 0.9), location: 0),
+                    .init(color: color.opacity(intensity * 0.35), location: 0.45),
+                    .init(color: color.opacity(0), location: 1),
+                ]
+            }
+            context.fill(Path(ellipseIn: rect), with: .radialGradient(Gradient(stops: stops), center: centre, startRadius: 0, endRadius: radius))
+        }
     }
 
     /// The ribbon's colour along its length: transparent at both ends, so it

@@ -4,7 +4,7 @@
 //
 //  Created by CLQ on 15/09/2025.
 //
-//  Resolves SiriKit media requests ("Joue … dans Cosmos") into identifiers
+//  Resolves SiriKit media requests ("Joue … dans Ye Player") into identifiers
 //  the app plays (see SiriPlayRouter / AppCoordinator.handleSiriPlaybackIntent).
 //
 //  Speed: everything runs off the main thread against a cached, pre-folded
@@ -428,10 +428,10 @@ class IntentHandler: INExtension, INPlayMediaIntentHandling, INAddMediaIntentHan
             if items.isEmpty {
                 // A successful sentinel lets handling return a normal Siri
                 // failure. Returning .unsupported makes Siri offer to
-                // "continue in Cosmos", which can't fix a missing item.
+                // "continue in Ye Player", which can't fix a missing item.
                 completion([.success(with: Self.item(
                     "cosmos_not_found",
-                    Self.text("I couldn't find that in Cosmos", "Je n'ai pas trouvé ça dans Cosmos"),
+                    Self.text("I couldn't find that in Ye Player", "Je n'ai pas trouvé ça dans Ye Player"),
                     .song
                 ))])
             } else {
@@ -512,7 +512,7 @@ private struct SiriRequest: @unchecked Sendable {
         Handler.resolveBudget - Date().timeIntervalSince(started)
     }
 
-    /// Strips "… on Cosmos" / "… dans Cosmos" that Siri sometimes leaves in.
+    /// Strips "… on Ye Player" / "… dans Ye Player" that Siri sometimes leaves in.
     private static func cleaned(_ raw: String?) -> String? {
         guard var name = raw?.trimmingCharacters(in: .whitespacesAndNewlines), !name.isEmpty else { return nil }
         for suffix in [" on cosmos", " in cosmos", " dans cosmos", " sur cosmos", " avec cosmos", " from cosmos", " de cosmos", " cosmos"] {

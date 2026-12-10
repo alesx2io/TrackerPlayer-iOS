@@ -1024,7 +1024,7 @@ struct PlaylistTileCover: View {
             .clipShape(RoundedRectangle(cornerRadius: cornerRadius, style: .continuous))
             .task(id: tracks.first?.stableId) {
                 if let path = playlist.customCoverImagePath, !path.isEmpty,
-                   let container = FileManager.default.containerURL(forSecurityApplicationGroupIdentifier: "group.dev.clq.Cosmos-Music-Player"),
+                   let container = FileManager.default.containerURL(forSecurityApplicationGroupIdentifier: "group.app.yeplayer.ios"),
                    let data = try? Data(contentsOf: container.appendingPathComponent(path)) {
                     customCover = UIImage(data: data)
                 }
@@ -1248,7 +1248,9 @@ struct TrackListView: View {
         // whatever survives this, and there is no point resolving names for
         // rows the search has already excluded.
         Perf.measure("Song list filter+sort") {
-            let filtered = searchIndex.filter(playableTracks, query: search.text)
+            var filtered = searchIndex.filter(playableTracks, query: search.text)
+            // Ye Player: anche i filtri del tracker (scaricati, sezioni, tipo, qualità).
+            if search.yeFilter.isActive { filtered = filtered.filter(search.yeFilter.matches) }
             return sortCache.sorted(filtered, by: sortOption) { sorted($0) }
         }
     }
@@ -1460,7 +1462,8 @@ struct TrackListView: View {
                 .cosmosPlainBackground()
             } else {
                 ToolbarItemGroup(placement: .topBarTrailing) {
-                    LibrarySearchButton(state: search)
+                    // Ye Player: nei brani piaciuti la ricerca si può nascondere.
+                    YeFolderSearchButton(place: isLikedSongsScreen ? .favorites : nil, state: search)
                     if showsShuffleButton { shuffleButton }
                     sortMenu
                     // Long-pressing a song selects too, but few found it.
@@ -1483,7 +1486,7 @@ struct TrackListView: View {
         } message: {
             Text(Localized.deleteFilesConfirmationMessage(selectedTracks.count))
         }
-        .librarySearchField(search, prompt: Localized.searchSongs)
+        .yeFolderSearchField(isLikedSongsScreen ? .favorites : nil, search, prompt: Localized.searchSongs)
         .onAppear {
             loadSortPreference()
         }
@@ -1795,77 +1798,103 @@ struct BulkPlaylistSelectionView: View {
     let onComplete: () -> Void
     @Environment(\.dismiss) private var dismiss
     @EnvironmentObject private var appCoordinator: AppCoordinator
+    @ObservedObject private var theme = ThemeStore.shared
     @State private var playlists: [Playlist] = []
+    @State private var playlistTracks: [Int64: [Track]] = [:]
     @State private var showCreatePlaylist = false
     @State private var newPlaylistName = ""
-    @State private var settings = DeleteSettings.load()
+    // Ye Player: il brano (o il primo dei brani) in cima al foglio.
+    @State private var headerTrack: Track?
+    @State private var headerArtist: String?
+    @State private var headerArtwork: UIImage?
 
     var body: some View {
         NavigationStack {
-            VStack(spacing: 20) {
-                VStack(spacing: 8) {
-                    Text(Localized.addToPlaylist)
-                        .font(.title2)
-                        .fontWeight(.semibold)
-
-                    Text(Localized.songsCountOnly(trackIds.count))
-                        .font(.subheadline)
-                        .foregroundColor(.secondary)
-                }
-
-                if playlists.isEmpty {
-                    VStack(spacing: 16) {
-                        Image(systemName: "music.note.list")
-                            .font(.system(size: 40))
-                            .foregroundColor(.secondary)
-
-                        Text(Localized.noPlaylistsYet)
-                            .font(.headline)
-
-                        Text(Localized.createFirstPlaylist)
-                            .font(.subheadline)
-                            .foregroundColor(.secondary)
-                    }
-                    .frame(maxWidth: .infinity, maxHeight: .infinity)
-                } else {
-                    List {
-                        ForEach(playlists, id: \.id) { playlist in
-                            Button(action: {
-                                addToPlaylist(playlist)
-                            }) {
-                                HStack {
-                                    Image(systemName: "music.note.list")
-                                        .foregroundColor(settings.backgroundColorChoice.color)
-
-                                    Text(playlist.title)
-                                        .foregroundColor(.primary)
-
-                                    Spacer()
-
-                                    Image(systemName: "plus.circle")
-                                        .foregroundColor(settings.backgroundColorChoice.color)
+            List {
+                if let headerTrack {
+                    Section {
+                        HStack(spacing: 12) {
+                            ArtworkView(image: headerArtwork, cornerRadius: 8)
+                                .frame(width: 48, height: 48)
+                            VStack(alignment: .leading, spacing: 2) {
+                                Text(trackIds.count > 1 ? Localized.songsCountOnly(trackIds.count) : headerTrack.title)
+                                    .font(.headline).lineLimit(1)
+                                if trackIds.count == 1, let headerArtist {
+                                    Text(headerArtist).font(.subheadline).foregroundStyle(.secondary).lineLimit(1)
                                 }
                             }
-                            .buttonStyle(PlainButtonStyle())
                         }
+                        .listRowBackground(Color.primary.opacity(0.06))
                     }
                 }
 
-                Button(Localized.createNewPlaylist) {
-                    showCreatePlaylist = true
+                Section {
+                    Button {
+                        showCreatePlaylist = true
+                    } label: {
+                        HStack(spacing: 12) {
+                            Image(systemName: "plus")
+                                .font(.title3.weight(.medium))
+                                .foregroundStyle(theme.accent)
+                                .frame(width: 48, height: 48)
+                                .background(theme.accent.opacity(0.18), in: RoundedRectangle(cornerRadius: 8, style: .continuous))
+                            Text("Nuova playlist…")
+                                .foregroundStyle(theme.accent)
+                                .fontWeight(.medium)
+                        }
+                    }
+                    .listRowBackground(Color.primary.opacity(0.06))
+
+                    ForEach(playlists, id: \.id) { playlist in
+                        let tracks = playlist.id.flatMap { playlistTracks[$0] } ?? []
+                        let contained = trackIds.count == 1 && tracks.contains { $0.stableId == trackIds[0] }
+                        Button {
+                            if !contained { addToPlaylist(playlist) }
+                        } label: {
+                            HStack(spacing: 12) {
+                                PlaylistTileCover(playlist: playlist, tracks: tracks, cornerRadius: 8)
+                                    .frame(width: 48, height: 48)
+                                VStack(alignment: .leading, spacing: 2) {
+                                    Text(playlist.title).foregroundStyle(.primary).lineLimit(1)
+                                    Text(Localized.songsCountOnly(tracks.count))
+                                        .font(.subheadline).foregroundStyle(.secondary)
+                                }
+                                Spacer(minLength: 0)
+                                if contained {
+                                    Label("Già presente", systemImage: "checkmark")
+                                        .labelStyle(.titleAndIcon)
+                                        .font(.footnote.weight(.medium))
+                                        .foregroundStyle(theme.accent)
+                                }
+                            }
+                        }
+                        .listRowBackground(Color.primary.opacity(0.06))
+                    }
                 }
-                .buttonStyle(.borderedProminent)
-                .padding()
             }
-            .padding()
+            .listStyle(.insetGrouped)
+            .scrollContentBackground(.hidden)
+            .navigationTitle(Localized.addToPlaylist)
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .topBarTrailing) {
-                    Button(Localized.cancel) {
-                        dismiss()
-                    }
+                    Button(role: .cancel) { dismiss() } label: { Image(systemName: "xmark") }
+                        .accessibilityLabel(Localized.cancel)
                 }
             }
+        }
+        // Foglio di vetro scuro a metà schermo (si trascina in su), tinto col colore del tema come il
+        // resto dell'app: con l'aspetto chiaro di iOS il vetro diventava grigio e il testo spariva.
+        .environment(\.colorScheme, .dark)
+        .presentationDetents([.medium, .large])
+        .presentationDragIndicator(.visible)
+        .presentationBackground {
+            ZStack {
+                Rectangle().fill(.ultraThinMaterial)
+                Color.black.opacity(0.45)
+                LinearGradient(colors: [theme.accent.opacity(0.32), Color.black.opacity(0.35)], startPoint: .top, endPoint: .bottom)
+            }
+            .environment(\.colorScheme, .dark)
         }
         .alert(Localized.createPlaylist, isPresented: $showCreatePlaylist) {
             TextField(Localized.playlistNamePlaceholder, text: $newPlaylistName)
@@ -1877,17 +1906,27 @@ struct BulkPlaylistSelectionView: View {
         } message: {
             Text(Localized.enterPlaylistName)
         }
-        .onAppear {
+        .task {
             loadPlaylists()
+            await loadHeader()
         }
     }
 
     private func loadPlaylists() {
         do {
             playlists = try DatabaseManager.shared.getAllPlaylists()
+            playlistTracks = try DatabaseManager.shared.getTracksForPlaylists(playlists.compactMap(\.id))
         } catch {
             print("Failed to load playlists: \(error)")
         }
+    }
+
+    private func loadHeader() async {
+        guard let first = trackIds.first,
+              let track = try? DatabaseManager.shared.getTrack(byStableId: first) else { return }
+        headerTrack = track
+        if let artistId = track.artistId { headerArtist = (try? DatabaseManager.shared.getArtist(byId: artistId))?.name }
+        headerArtwork = await ArtworkManager.shared.getArtwork(for: track)
     }
 
     private func createPlaylist() {
@@ -1921,21 +1960,12 @@ struct BulkPlaylistSelectionView: View {
     }
 
     private func addToPlaylist(_ playlist: Playlist) {
-        do {
-            guard let playlistId = playlist.id else {
-                print("Error: Playlist has no ID")
-                return
-            }
-
-            for trackId in trackIds {
-                try? appCoordinator.addToPlaylist(playlistId: playlistId, trackStableId: trackId)
-            }
-
-            onComplete()
-            dismiss()
-        } catch {
-            print("Failed to add to playlist: \(error)")
+        guard let playlistId = playlist.id else { return }
+        for trackId in trackIds {
+            try? appCoordinator.addToPlaylist(playlistId: playlistId, trackStableId: trackId)
         }
+        onComplete()
+        dismiss()
     }
 }
 
@@ -1953,7 +1983,13 @@ struct SearchView: View {
     @State private var selectedCategory = SearchCategory.all
     @State private var debounceTask: Task<Void, Never>?
     @State private var searchTask: Task<Void, Never>?
-    @State private var searchResults = SearchResults()
+    @State private var rawSearchResults = SearchResults()
+    /// Ye Player: filtri dei brani (scaricati, sezione del tracker). Con un filtro attivo si
+    /// vedono solo i brani, perché artisti, album e playlist non hanno quei dati.
+    @State private var yeFilter = YeSearchFilter()
+    private var searchResults: SearchResults {
+        yeFilter.isActive ? SearchResults(songs: rawSearchResults.songs.filter(yeFilter.matches)) : rawSearchResults
+    }
     @State private var isSearching = false
     @State private var artistNameCache: [Int64: String] = [:]
     @State private var artistDisplayNameCache: [String: String] = [:]
@@ -2005,7 +2041,7 @@ struct SearchView: View {
         searchTask?.cancel()
 
         guard !query.isEmpty else {
-            searchResults = SearchResults()
+            rawSearchResults = SearchResults()
             isSearching = false
             return
         }
@@ -2072,7 +2108,7 @@ struct SearchView: View {
 
             // Update UI on main thread
             await MainActor.run {
-                self.searchResults = results
+                self.rawSearchResults = results
                 self.isSearching = false
                 loadArtistCache(for: results.songs)
                 let visibleIds = Array(results.songs.prefix(20)).map { $0.stableId }
@@ -2106,6 +2142,9 @@ struct SearchView: View {
                     browseSection
                 } else {
                     scopeChips
+                    if selectedCategory == .all || selectedCategory == .songs {
+                        YeSearchFilterChips(filter: $yeFilter)
+                    }
                     results
                 }
             }
@@ -2178,7 +2217,7 @@ struct SearchView: View {
                 Button {
                     searchText = ""
                     debouncedSearchText = ""
-                    searchResults = SearchResults()
+                    rawSearchResults = SearchResults()
                     // Clearing ends the search: the keyboard goes too,
                     // showing the browse page underneath in full.
                     isFieldFocused = false

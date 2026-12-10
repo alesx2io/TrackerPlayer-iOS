@@ -610,7 +610,7 @@ class SFBAudioEngineManager: NSObject, ObservableObject, AudioPlayer.Delegate {
         // DoP frames are a DSD bitstream dressed up as PCM. Any scaling breaks
         // the markers and the DAC plays noise instead of music, so they always
         // pass at unity.
-        let gain = loadedDecoderUsesDoP ? 1 : levellingGain
+        let gain = (loadedDecoderUsesDoP ? 1 : levellingGain) * YeTestMute.factor
         if mixer.outputVolume != gain {
             mixer.outputVolume = gain
         }
@@ -1962,7 +1962,7 @@ class SFBAudioEngineManager: NSObject, ObservableObject, AudioPlayer.Delegate {
     /// song's level - a loud song starting with a quiet one's boost.
     nonisolated func audioPlayer(_ audioPlayer: AudioPlayer, renderingWillStart decoder: PCMDecoding, at hostTime: UInt64) {
         guard let gain = successorLevelling.take(for: decoder as AnyObject) else { return }
-        audioPlayer.mainMixerNode.outputVolume = gain
+        audioPlayer.mainMixerNode.outputVolume = gain * YeTestMute.factor
         print(String(format: "🎚️ Volume levelling switched at the SFB gapless boundary: ×%.3f (%+.2f dB)", gain, 20 * log10(Double(gain))))
     }
 

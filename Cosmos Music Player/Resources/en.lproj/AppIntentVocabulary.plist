@@ -9,8 +9,8 @@
 			<string>INPlayMediaIntent</string>
 			<key>IntentExamples</key>
 			<array>
-				<string>Play my music on Cosmos</string>
-				<string>Play my favorites on Cosmos</string>
+				<string>Play my music on Ye Player</string>
+				<string>Play my favorites on Ye Player</string>
 			</array>
 		</dict>
 		<dict>
@@ -18,8 +18,8 @@
 			<string>INAddMediaIntent</string>
 			<key>IntentExamples</key>
 			<array>
-				<string>Add this song to my favorites on Cosmos</string>
-				<string>Add this song to my playlist on Cosmos</string>
+				<string>Add this song to my favorites on Ye Player</string>
+				<string>Add this song to my playlist on Ye Player</string>
 			</array>
 		</dict>
 	</array>

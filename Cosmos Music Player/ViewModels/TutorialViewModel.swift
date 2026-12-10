@@ -171,7 +171,7 @@ class TutorialViewModel: ObservableObject {
         
         // Try to check if the container is actually writable
         do {
-            let testFolderURL = containerURL.appendingPathComponent("Cosmos Player", isDirectory: true)
+            let testFolderURL = containerURL.appendingPathComponent("Ye Player", isDirectory: true)
             
             // Try to create the app folder (this is what our app would do anyway)
             if !FileManager.default.fileExists(atPath: testFolderURL.path) {
@@ -255,6 +255,7 @@ class TutorialViewModel: ObservableObject {
     }
     
     nonisolated static func shouldShowTutorial() -> Bool {
-        return !UserDefaults.standard.bool(forKey: "HasCompletedTutorial")
+        // Ye Player: niente benvenuto (Siri, Apple ID per iCloud): si parte dal Tracker.
+        return false
     }
 }

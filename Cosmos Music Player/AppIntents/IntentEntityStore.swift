@@ -142,7 +142,7 @@ final class IntentEntityStore: Sendable {
     }
 
     /// The artists with the most songs: the values Siri pre-registers for
-    /// App Shortcut phrases such as "Mélange <artiste> dans Cosmos".
+    /// App Shortcut phrases such as "Mélange <artiste> dans Ye Player".
     func topArtistEntities(limit: Int) throws -> [ArtistEntity] {
         // Counted by SQL: this runs on the main actor at launch, after every
         // scan and on each trip to the background, and loading every track

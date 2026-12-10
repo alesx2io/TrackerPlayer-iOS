@@ -68,7 +68,7 @@ enum PlaylistImporter {
                 try? AppCoordinator.shared.addToPlaylist(playlistId: playlistId, trackStableId: firstSong.trackStableId)
             }
             NotificationCenter.default.post(name: NSNotification.Name("LibraryNeedsRefresh"), object: nil)
-            // So "play <imported playlist> in Cosmos" works right away, not
+            // So "play <imported playlist> in Ye Player" works right away, not
             // only after the app next goes to the background.
             SiriLibraryDonations.shared.scheduleRefresh(after: 0.5)
         }
@@ -149,7 +149,7 @@ enum PlaylistImporter {
         if coordinationError != nil { throw PlaylistImportError.unreadable }
         guard let data = try? readResult.get() else { throw PlaylistImportError.unreadable }
 
-        // "Copy to Cosmos" from another app drops a copy in Documents/Inbox;
+        // "Copy to Ye Player" from another app drops a copy in Documents/Inbox;
         // it has served its purpose once read, and left there it would sit
         // in the app's folder in Files for good.
         if url.path.contains("/Documents/Inbox/") {

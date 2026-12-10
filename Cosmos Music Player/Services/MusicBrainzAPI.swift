@@ -140,7 +140,7 @@ actor MusicBrainzAPIService {
     /// name, version and contact URL.
     nonisolated static let userAgent: String = {
         let version = Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "1.0"
-        return "CosmosMusicPlayer/\(version) ( https://github.com/clquwu/Cosmos-Music-Player )"
+        return "YePlayer/\(version) "
     }()
 
     /// The earliest moment the next request may leave. Each caller reserves

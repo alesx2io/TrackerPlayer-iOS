@@ -105,6 +105,48 @@ enum PlayerPanel: Hashable {
 /// The controls are where they always were: artwork, title, progress, the
 /// five transport buttons, then lyrics/timer/output/queue along the bottom.
 struct PlayerView: View {
+    // Ye Player: controlli in vetro (Liquid Glass) o semplici come Apple Music.
+    @AppStorage(YePrefs.playerShowPrevious) private var yeShowPrevious = true
+    @AppStorage(YePrefs.playerShowNext) private var yeShowNext = true
+    @AppStorage(YePrefs.playerShowShuffle) private var yeShowShuffle = true
+    @AppStorage(YePrefs.playerShowRepeat) private var yeShowRepeat = true
+    @AppStorage(YePrefs.playerShowLike) private var yeShowLike = true
+    @AppStorage(YePrefs.playerShowQuality) private var yeShowQuality = true
+    @AppStorage(YePrefs.playerShowAirPlay) private var yeShowAirPlay = true
+    @AppStorage(YePrefs.playerShowQueue) private var yeShowQueue = true
+    @AppStorage(YePrefs.playerShowDownload) private var yeShowDownload = false
+    /// Ye Player: trascinamento verso il basso dalla copertina per chiudere il player.
+    @State private var yeDismissDrag: CGFloat = 0
+    @AppStorage(YePrefs.playerShowInfo) private var yeShowInfoButton = true
+    @AppStorage(YePrefs.playerShowPlaylist) private var yeShowPlaylistButton = true
+    @AppStorage(YePrefs.playerShowSource) private var yeShowSourceButton = false
+    @AppStorage(YePrefs.qualityPlacement) private var yeQualityPlacement = YeQualityPlacement.artwork.rawValue
+    @AppStorage(YePrefs.qualityFormat) private var yeQualityFormat = true
+    @AppStorage(YePrefs.qualityBitrate) private var yeQualityKbps = true
+    @AppStorage(YePrefs.qualitySampleRate) private var yeQualityRate = true
+    @AppStorage(YePrefs.qualityBitDepth) private var yeQualityDepth = true
+    @State private var yeQuality: YeAudioQuality?
+    private var yeQualityText: String? {
+        yeQuality?.text(format: yeQualityFormat, kbps: yeQualityKbps, rate: yeQualityRate, depth: yeQualityDepth)
+    }
+    @AppStorage(YePrefs.playerProgressStyle) private var yeProgressStyle = YeProgressStyle.apple.rawValue
+    @State private var yeShowInfo = false
+    @State private var yeScroll = ScrollPosition(edge: .top)
+    @State private var yeDismissing = false
+    /// Posizione dello scorrimento oltre la cima (negativa) e stato del dito.
+    /// Fuori dallo stato di SwiftUI: aggiornarlo a ogni fotogramma ridisegnava tutto il player.
+    @State private var yeScrollBox = YeScrollBox()
+    private var yeScrollOffset: CGFloat { yeScrollBox.offset }
+    @State private var yeDraggingFromTop = false
+
+    /// Pulsante Info e menu: su iPhone scorre fino alle informazioni sotto il player, altrove apre la scheda.
+    private func yeOpenInfo() {
+        if isWideLayout {
+            yeShowInfo = true
+        } else {
+            withAnimation(.smooth(duration: 0.45)) { yeScroll.scrollTo(id: "yeInfo", anchor: .top) }
+        }
+    }
     @StateObject private var playerEngine = PlayerEngine.shared
     @StateObject private var artworkManager = ArtworkManager.shared
     @EnvironmentObject private var appCoordinator: AppCoordinator
@@ -155,6 +197,7 @@ struct PlayerView: View {
             ZStack {
                 PlayerBackdrop(palette: palette, artwork: currentArtwork)
                     .ignoresSafeArea()
+                    .offset(y: yeDismissDrag)
 
                 if let track = playerEngine.currentTrack {
                     if #available(iOS 27.1, *), isFolded(geometry), geometry.size.width >= 500 {
@@ -174,6 +217,13 @@ struct PlayerView: View {
                 loadLyricsIfVisible()
             }
         }
+        // Ye Player: il player segue il dito mentre lo si trascina giù dalla copertina, con gli
+        // angoli arrotondati come lo schermo (prima diventava un rettangolo dagli angoli vivi).
+        .mask {
+            RoundedRectangle(cornerRadius: min(48, yeDismissDrag * 0.8), style: .continuous)
+                .ignoresSafeArea()
+                .offset(y: yeDismissDrag)
+        }
         .foregroundStyle(.white)
         .environment(\.colorScheme, .dark)
         // Lyrics and Up Next take the player's colour, not the theme's.
@@ -182,6 +232,17 @@ struct PlayerView: View {
         .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
         .sheet(isPresented: $showPlaylistDialog) {
             playlistSheet
+        }
+        .task(id: playerEngine.currentTrack?.stableId) {
+            yeQuality = nil
+            guard let track = playerEngine.currentTrack else { return }
+            let loaded = await YeAudioQuality.load(for: track)
+            withAnimation(.smooth) { yeQuality = loaded }
+        }
+        .sheet(isPresented: $yeShowInfo) {
+            YeNowPlayingInfoSheet(track: playerEngine.currentTrack)
+                .presentationDetents([.large])
+                .presentationDragIndicator(.visible)
         }
         .onAppear {
             Task {
@@ -248,14 +309,60 @@ struct PlayerView: View {
         // The cover takes the height the rest does not need - about 430
         // points for the header, title, progress, controls and bottom row -
         // so a tall screen gets a big cover instead of an empty band above it.
-        let artworkSize = max(160, min(columnWidth - 48, size.height - 430))
+        let badgeRoom: CGFloat = yeQualityPlacement == YeQualityPlacement.artwork.rawValue ? 34 : 0
+        let artworkSize = max(160, min(columnWidth - 48, size.height - 430 - badgeRoom))
         // Where the height is what limits the cover - iPhone Duo upright,
         // 670 points wide - the title, progress and controls line up with
         // its edges instead of running 100 points past it on each side. A
         // phone's column (under 440 points) is left as it was.
         let controlsWidth = min(columnWidth, max(artworkSize + 48, 440))
 
-        return VStack(spacing: 0) {
+        // Ye Player: il player è la prima "pagina" di una schermata che scorre; sotto ci sono le
+        // informazioni della versione. Tirando giù dalla cima il player si chiude.
+        return ScrollView(.vertical) {
+            VStack(spacing: 0) {
+                compactPlayerPage(track: track, columnWidth: columnWidth, artworkSize: artworkSize, controlsWidth: controlsWidth)
+                    .frame(height: size.height)
+                if compactPanel == nil {
+                    YeInlineVersionInfo(track: track)
+                        .id("yeInfo")
+                        .frame(maxWidth: controlsWidth)
+                        .padding(.horizontal, Design.Spacing.xl)
+                        .padding(.bottom, 48)
+                }
+            }
+            .frame(maxWidth: .infinity)
+        }
+        .scrollPosition($yeScroll)
+        .scrollIndicators(.hidden)
+        .scrollDisabled(compactPanel != nil)
+        .onScrollGeometryChange(for: CGFloat.self) { geo in
+            geo.contentOffset.y + geo.contentInsets.top
+        } action: { _, offset in
+            yeScrollBox.offset = offset
+            // Il player scende con gli angoli arrotondati solo se lo si sta tirando giù col dito
+            // partendo dalla cima; lo slancio di uno scorrimento veloce rimbalza e basta.
+            let pull = yeDraggingFromTop ? max(0, -offset) : 0
+            if pull != yeDismissDrag { yeDismissDrag = pull }
+        }
+        .onScrollPhaseChange { oldPhase, newPhase in
+            if newPhase == .interacting {
+                yeDraggingFromTop = yeScrollOffset <= 2
+            } else if oldPhase == .interacting {
+                // Dito staccato: oltre la soglia si chiude, altrimenti torna su.
+                if yeDraggingFromTop, yeDismissDrag > 55, !yeDismissing {
+                    yeDismissing = true
+                    dismiss()
+                } else {
+                    yeDraggingFromTop = false
+                    withAnimation(.spring(response: 0.35, dampingFraction: 0.85)) { yeDismissDrag = 0 }
+                }
+            }
+        }
+    }
+
+    private func compactPlayerPage(track: Track, columnWidth: CGFloat, artworkSize: CGFloat, controlsWidth: CGFloat) -> some View {
+        VStack(spacing: 0) {
             header
 
             if let panel = compactPanel {
@@ -269,6 +376,11 @@ struct PlayerView: View {
                 Spacer(minLength: Design.Spacing.s)
                 artworkSection(size: artworkSize)
                     .transition(.opacity)
+                if yeQualityPlacement == YeQualityPlacement.artwork.rawValue, let text = yeQualityText {
+                    YeQualityBadge(text: text)
+                        .padding(.top, Design.Spacing.m)
+                        .transition(.opacity)
+                }
                 Spacer(minLength: Design.Spacing.l)
                 titleRow(track: track)
                     .padding(.horizontal, Design.Spacing.xl)
@@ -457,7 +569,7 @@ struct PlayerView: View {
             }
             .frame(maxWidth: .infinity, alignment: .leading)
 
-            likeButton
+            if yeShowLike { likeButton }
             moreMenu(track: track)
         }
     }
@@ -481,6 +593,13 @@ struct PlayerView: View {
 
     private func moreMenu(track: Track) -> some View {
         Menu {
+            // Ye Player: le informazioni della versione dal tracker.
+            Button {
+                yeOpenInfo()
+            } label: {
+                Label("Informazioni sulla versione", systemImage: "info.circle")
+            }
+
             // A mix grown from the song playing now; it replaces the queue,
             // starting from this song.
             Button {
@@ -493,6 +612,12 @@ struct PlayerView: View {
                 showPlaylistDialog = true
             } label: {
                 Label(Localized.addToPlaylistEllipsis, systemImage: "text.badge.plus")
+            }
+
+            // Ye Player: la pagina del file originale sul tracker.
+            if let link = YeOriginalLink.url(stableId: track.stableId) {
+                Link(destination: link) { Label("Apri originale", systemImage: "arrow.up.right.square") }
+                ShareLink(item: link) { Label("Condividi link originale", systemImage: "square.and.arrow.up") }
             }
 
             if track.albumId != nil {
@@ -535,33 +660,40 @@ struct PlayerView: View {
         VStack(spacing: Design.Spacing.l) {
             PlayerProgressSection(
                 duration: playerEngine.duration,
-                formatDescription: formatDescription,
+                formatDescription: yeQualityPlacement == YeQualityPlacement.progress.rawValue ? (yeQualityText ?? formatDescription) : nil,
                 accentColor: controlAccent,
+                yeStyle: YeProgressStyle(rawValue: yeProgressStyle) ?? .apple,
                 onSeek: { newTime in
                     await playerEngine.seek(to: newTime)
                 }
             )
 
             HStack(spacing: 0) {
-                toggleButton(
-                    systemImage: "shuffle",
-                    isOn: playerEngine.isShuffled,
-                    label: Localized.shuffle
-                ) {
-                    playerEngine.toggleShuffle()
+                if yeShowShuffle {
+                    toggleButton(
+                        systemImage: "shuffle",
+                        isOn: playerEngine.isShuffled,
+                        label: Localized.shuffle
+                    ) {
+                        playerEngine.toggleShuffle()
+                    }
+                } else {
+                    Color.clear.frame(width: Design.Size.minTouch, height: Design.Size.minTouch)
                 }
 
                 Spacer(minLength: 0)
 
-                transportButton(systemImage: "backward.fill", size: 34, label: Localized.previousTrack) {
-                    Task { await playerEngine.previousTrack() }
-                }
+                if yeShowPrevious {
+                    transportButton(systemImage: "backward.fill", size: 30, label: Localized.previousTrack) {
+                        Task { await playerEngine.previousTrack() }
+                    }
 
-                Spacer(minLength: 0)
+                    Spacer(minLength: 0)
+                }
 
                 transportButton(
                     systemImage: playerEngine.isPlaying ? "pause.fill" : "play.fill",
-                    size: 46,
+                    size: 44,
                     label: playerEngine.isPlaying ? Localized.pause : Localized.play
                 ) {
                     if playerEngine.isPlaying {
@@ -573,18 +705,24 @@ struct PlayerView: View {
 
                 Spacer(minLength: 0)
 
-                transportButton(systemImage: "forward.fill", size: 34, label: Localized.nextTrack) {
-                    Task { await playerEngine.nextTrack() }
+                if yeShowNext {
+                    transportButton(systemImage: "forward.fill", size: 30, label: Localized.nextTrack) {
+                        Task { await playerEngine.nextTrack() }
+                    }
+
+                    Spacer(minLength: 0)
                 }
 
-                Spacer(minLength: 0)
-
-                toggleButton(
-                    systemImage: playerEngine.isLoopingSong ? "repeat.1" : "repeat",
-                    isOn: playerEngine.isLoopingSong || playerEngine.isRepeating,
-                    label: Localized.repeatMode
-                ) {
-                    playerEngine.cycleLoopMode()
+                if yeShowRepeat {
+                    toggleButton(
+                        systemImage: playerEngine.isLoopingSong ? "repeat.1" : "repeat",
+                        isOn: playerEngine.isLoopingSong || playerEngine.isRepeating,
+                        label: Localized.repeatMode
+                    ) {
+                        playerEngine.cycleLoopMode()
+                    }
+                } else {
+                    Color.clear.frame(width: Design.Size.minTouch, height: Design.Size.minTouch)
                 }
             }
 
@@ -592,14 +730,18 @@ struct PlayerView: View {
     }
 
     private func transportButton(systemImage: String, size: CGFloat, label: String, action: @escaping () -> Void) -> some View {
-        Button(action: action) {
+        Button {
+            UIImpactFeedbackGenerator(style: size > 40 ? .medium : .light).impactOccurred()
+            action()
+        } label: {
             Image(systemName: systemImage)
                 .font(.system(size: size))
-                .contentTransition(.symbolEffect(.replace))
-                .frame(width: max(size + 22, 60), height: max(size + 22, 60))
-                .contentShape(Rectangle())
+                .contentTransition(.symbolEffect(.replace.downUp))
+                .frame(width: size + 34, height: size + 34)
+                .contentShape(Circle())
         }
-        .buttonStyle(PressableButtonStyle())
+        // Come Apple Music: simboli pieni senza cerchio; premendo compare un alone tondo.
+        .buttonStyle(YeTransportStyle())
         .accessibilityLabel(label)
     }
 
@@ -614,6 +756,7 @@ struct PlayerView: View {
                 .frame(width: Design.Size.minTouch, height: Design.Size.minTouch)
                 .background(isOn ? controlAccent : Color.clear, in: Circle())
                 .contentShape(Circle())
+                .symbolEffect(.bounce, value: isOn)
         }
         .buttonStyle(.plain)
         .accessibilityLabel(label)
@@ -642,12 +785,48 @@ struct PlayerView: View {
                 .accessibilityLabel(Localized.sleepTimer)
             }
 
-            RoutePickerButton()
-                .frame(width: Design.Size.minTouch, height: Design.Size.minTouch)
-                .frame(maxWidth: .infinity)
-                .accessibilityLabel(Localized.audioOutput)
+            if yeShowAirPlay {
+                RoutePickerButton()
+                    .frame(width: Design.Size.minTouch, height: Design.Size.minTouch)
+                    .frame(maxWidth: .infinity)
+                    .accessibilityLabel(Localized.audioOutput)
+            }
 
-            panelButton(.queue, systemImage: "list.bullet", label: Localized.upNext)
+            if yeShowDownload, let track = playerEngine.currentTrack, track.stableId.hasPrefix("yetracker:") {
+                YePlayerDownloadButton(stableId: track.stableId)
+                    .frame(maxWidth: .infinity)
+            }
+
+            if yeShowPlaylistButton, playerEngine.currentTrack != nil {
+                Button { showPlaylistDialog = true } label: {
+                    bottomRowIcon(systemImage: "plus", isSelected: false)
+                }
+                .buttonStyle(.plain)
+                .frame(maxWidth: .infinity)
+                .accessibilityLabel(Text("Aggiungi a playlist"))
+            }
+
+            if yeShowSourceButton, let link = YeOriginalLink.url(stableId: playerEngine.currentTrack?.stableId) {
+                Link(destination: link) {
+                    bottomRowIcon(systemImage: "arrow.up.right.square", isSelected: false)
+                }
+                .buttonStyle(.plain)
+                .frame(maxWidth: .infinity)
+                .accessibilityLabel(Text("Apri originale"))
+            }
+
+            if yeShowInfoButton {
+                Button { yeOpenInfo() } label: {
+                    bottomRowIcon(systemImage: "info.circle", isSelected: false)
+                }
+                .buttonStyle(.plain)
+                .frame(maxWidth: .infinity)
+                .accessibilityLabel(Text("Informazioni sulla versione"))
+            }
+
+            if yeShowQueue {
+                panelButton(.queue, systemImage: "list.bullet", label: Localized.upNext)
+            }
         }
     }
 
@@ -814,7 +993,7 @@ struct PlayerView: View {
             }
             .frame(width: geometry.size.width, height: artworkSize)
             .contentShape(Rectangle())
-            .gesture(
+            .simultaneousGesture(
                 artworkDragGesture(
                     gestureWidth: gestureWidth,
                     pageDistance: pageDistance
@@ -850,6 +1029,13 @@ struct PlayerView: View {
         DragGesture(minimumDistance: 8)
             .onChanged { value in
                 guard !isAnimating else { return }
+                // Verso il basso dalla copertina (con il player in cima): il player scende e si chiude.
+                if value.translation.height > 0, abs(value.translation.height) > abs(value.translation.width), yeScrollOffset <= 2 {
+                    var transaction = Transaction()
+                    transaction.isContinuous = true
+                    withTransaction(transaction) { yeDismissDrag = value.translation.height * 0.55 }
+                    return
+                }
                 guard abs(value.translation.width) > abs(value.translation.height) else { return }
 
                 let canNavigate = playerEngine.playbackQueue.count > 1
@@ -865,6 +1051,26 @@ struct PlayerView: View {
             }
             .onEnded { value in
                 guard !isAnimating else { return }
+                let vertical = abs(value.translation.height) > abs(value.translation.width)
+                if vertical, value.translation.height > 0, yeDismissDrag > 0 {
+                    if yeDismissDrag > 60 || value.predictedEndTranslation.height > 380 {
+                        yeDismissing = true
+                        dismiss()
+                    } else {
+                        withAnimation(.spring(response: 0.35, dampingFraction: 0.85)) { yeDismissDrag = 0 }
+                    }
+                    return
+                }
+                if vertical, value.translation.height < -50 {
+                    // Verso l'alto dalla copertina: scorre fino alle informazioni.
+                    yeOpenInfo()
+                    return
+                }
+                // I trascinamenti verticali li gestisce lo scorrimento del player.
+                guard abs(value.translation.width) > abs(value.translation.height) else {
+                    resetArtworkDrag()
+                    return
+                }
                 guard playerEngine.playbackQueue.count > 1 else {
                     resetArtworkDrag()
                     return
@@ -1686,6 +1892,7 @@ private struct PlayerProgressSection: View {
     let duration: TimeInterval
     let formatDescription: String?
     var accentColor: Color = .white
+    var yeStyle: YeProgressStyle = .cosmos
     let onSeek: (TimeInterval) async -> Void
 
     private var fraction: Double {
@@ -1695,15 +1902,37 @@ private struct PlayerProgressSection: View {
         return max(0, min(1, value))
     }
 
+    @State private var clock = YeSmoothClock()
+
+    /// Posizione mostrata adesso: avanza col tempo reale a ogni fotogramma e assorbe le
+    /// correzioni del motore poco alla volta, così la barra non scatta mai.
+    private func liveFraction(at host: CFTimeInterval) -> Double {
+        guard duration > 0 else { return 0 }
+        let time = clock.time(at: host, playing: progress.anchor.rate > 0, reported: progress.playbackTime)
+        let value = time / duration
+        guard value.isFinite else { return fraction }
+        return max(0, min(1, value))
+    }
+
     var body: some View {
         VStack(spacing: Design.Spacing.s) {
-            InteractiveProgressBar(
-                progress: fraction,
-                onSeek: { await onSeek($0 * duration) },
-                accentColor: accentColor,
-                duration: duration
-            )
-            .frame(height: 20)
+            // Ye Player: la barra avanza a ogni fotogramma, calcolata dall'ultimo punto noto
+            // della riproduzione. Prima seguiva l'aggiornamento a 4 Hz e sui brani brevi andava a scatti.
+            TimelineView(.animation(minimumInterval: nil, paused: progress.anchor.rate == 0)) { context in
+                let live = liveFraction(at: CACurrentMediaTime())
+                if yeStyle == .cosmos {
+                    InteractiveProgressBar(
+                        progress: live,
+                        onSeek: { await onSeek($0 * duration) },
+                        accentColor: accentColor,
+                        duration: duration
+                    )
+                    .frame(height: 20)
+                } else {
+                    YeProgressBar(style: yeStyle, progress: live, accent: accentColor) { await onSeek($0 * duration) }
+                        .frame(height: 20)
+                }
+            }
 
             HStack {
                 Text(DurationFormatter.string(seconds: progress.playbackTime))
@@ -1720,6 +1949,38 @@ private struct PlayerProgressSection: View {
             .foregroundStyle(.white.opacity(0.6))
             .accessibilityHidden(true)
         }
+    }
+}
+
+/// Orologio della barra. Il motore può riportare la posizione a gradini (ferma per un po', poi
+/// avanti di colpo): come riferimento si usa solo l'istante in cui il valore cambia davvero, e da lì
+/// si avanza col tempo reale a ogni fotogramma. Le piccole differenze vengono recuperate in ~0,5 s
+/// senza mai tornare indietro; seek, cambi brano e pause si applicano subito.
+final class YeSmoothClock {
+    private var shown: TimeInterval = 0
+    private var lastHost: CFTimeInterval = 0
+    private var lastReported: TimeInterval = -1
+    private var sampleTime: TimeInterval = 0
+    private var sampleHost: CFTimeInterval = 0
+    private var wasPlaying = false
+
+    func time(at host: CFTimeInterval, playing: Bool, reported: TimeInterval) -> TimeInterval {
+        defer { lastHost = host; wasPlaying = playing }
+        if reported != lastReported {
+            lastReported = reported
+            sampleTime = reported
+            sampleHost = host
+        }
+        guard playing else { shown = reported; return shown }
+        let target = sampleTime + max(0, host - sampleHost)
+        let dt = host - lastHost
+        if !wasPlaying || dt <= 0 || dt > 0.5 || target > shown + 1 || target < shown - 0.6 {
+            shown = target
+            return shown
+        }
+        let advanced = shown + dt
+        shown = max(shown, advanced + (target - advanced) * min(1, dt / 0.5))
+        return shown
     }
 }
 
@@ -1771,7 +2032,7 @@ struct InteractiveProgressBar: View {
 
     var body: some View {
         GeometryReader { geometry in
-            let trackHeight: CGFloat = isDragging ? 10 : 6
+            let trackHeight: CGFloat = isDragging ? 12 : 8
             ZStack(alignment: .leading) {
                 // Background track
                 Capsule()
@@ -1942,7 +2203,28 @@ struct MiniPlayerView: View {
 /// hairline edge and a soft shadow. No glass - the mini player has to read
 /// the same over any content scrolling beneath it.
 private struct SolidCardBackground: ViewModifier {
+    @AppStorage(YePrefs.chromeStyle) private var chromeRaw = ""
+    @AppStorage(YePrefs.glassMiniPlayer) private var glassMini = true
+
     func body(content: Content) -> some View {
+        // Ye Player: vetro vero (con l'intensità scelta) o carta piena.
+        switch YeChromeStyle.resolve(chromeRaw) {
+        case .glass where glassMini:
+            content
+                .modifier(YeGlassSurface(shape: RoundedRectangle(cornerRadius: 20, style: .continuous), interactive: true))
+                .shadow(color: .black.opacity(0.12), radius: 12, y: 4)
+        case .classic, .glass:
+            content
+                .background(RoundedRectangle(cornerRadius: 16, style: .continuous).fill(SurfaceColor.card))
+                .overlay(RoundedRectangle(cornerRadius: 16, style: .continuous).strokeBorder(Color(.separator).opacity(0.5), lineWidth: 0.5))
+                .clipShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
+                .shadow(color: .black.opacity(0.14), radius: 14, y: 6)
+        default:
+            cosmosCard(content)
+        }
+    }
+
+    private func cosmosCard(_ content: Content) -> some View {
         content
             // Half glass, like the tab bar beneath it.
             .background(
@@ -2240,6 +2522,7 @@ struct TrackRowView: View, @MainActor Equatable {
                         .font(.subheadline.weight(.semibold))
                         .foregroundStyle(isCurrentlyPlaying ? accent : .primary)
                         .lineLimit(1)
+                        .yeDownloadBadge(stableId: track.stableId)
                     if let artist, !artist.isEmpty {
                         Text(artist)
                             .font(.subheadline)
@@ -2282,6 +2565,7 @@ struct TrackRowView: View, @MainActor Equatable {
                         .font(.title3.weight(.medium))
                         .foregroundStyle(isCurrentlyPlaying ? accent : .primary)
                         .lineLimit(1)
+                        .yeDownloadBadge(stableId: track.stableId)
 
                     if let artist, !artist.isEmpty {
                         Text(artist)

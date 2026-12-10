@@ -3,7 +3,7 @@
 //  Cosmos Music Player
 //
 //  The mixes Cosmos makes (Made for You and Rediscover) as an App Entity,
-//  so "Joue <mix> dans Cosmos" works as an App Shortcut phrase. Two shelf
+//  so "Joue <mix> dans Ye Player" works as an App Shortcut phrase. Two shelf
 //  entries ("Made for You", "Rediscover") stand for the first mix of each
 //  shelf, since those names change daily.
 //
@@ -14,7 +14,7 @@ import Foundation
 @available(iOS 26.0, *)
 struct MixAppEntity: AppEntity {
     static let typeDisplayRepresentation = TypeDisplayRepresentation(
-        name: LocalizedStringResource("Mix", comment: "Type name of a Cosmos mix in Shortcuts and Siri.")
+        name: LocalizedStringResource("Mix", comment: "Type name of a Ye Player mix in Shortcuts and Siri.")
     )
     static let defaultQuery = MixAppEntityQuery()
 

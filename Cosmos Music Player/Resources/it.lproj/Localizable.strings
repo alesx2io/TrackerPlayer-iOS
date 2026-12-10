@@ -1,0 +1,890 @@
+/* Playlist related strings */
+"playlists" = "Playlist";
+"no_playlists_yet" = "Ancora nessuna playlist";
+"create_playlists_instruction" = "Crea playlist aggiungendo brani dalla libreria";
+"add_to_playlist" = "Aggiungi a playlist";
+"create_new_playlist" = "Crea nuova playlist";
+"create_playlist" = "Crea playlist";
+"playlist_name_placeholder" = "Nome della playlist";
+"enter_playlist_name" = "Inserisci un nome per la nuova playlist";
+"delete_playlist" = "Elimina playlist";
+"delete_playlist_confirmation" = "Vuoi davvero eliminare '%@'? L'azione non si può annullare.";
+"delete" = "Elimina";
+"cancel" = "Annulla";
+"create" = "Crea";
+"done" = "Fine";
+"edit" = "Modifica";
+"edit_playlist" = "Modifica playlist";
+"save" = "Salva";
+"enter_new_name" = "Inserisci un nuovo nome per la playlist";
+"manage_playlists" = "Gestisci playlist";
+"playlist" = "Playlist";
+"songs_count_singular" = "%d brano";
+"songs_count_plural" = "%d brani";
+"created_date" = "Creata il %@";
+"no_songs_found" = "Nessun brano trovato";
+"your_music_will_appear_here" = "I brani che ascolti dal Tracker compariranno qui.";
+"create_first_playlist" = "Crea la tua prima playlist per iniziare";
+
+/* General UI strings */
+"all_songs" = "Tutti i brani";
+"liked_songs" = "Brani preferiti";
+"add_songs" = "Apri File";
+"import_music_files" = "Importa file musicali";
+"ok" = "OK";
+"settings" = "Impostazioni";
+"retry" = "Riprova";
+"open_settings" = "Apri Impostazioni";
+"continue" = "Continua";
+"back" = "Indietro";
+"get_started" = "Inizia";
+"im_signed_in" = "Ho effettuato l'accesso";
+"its_enabled" = "È attivo";
+
+/* Library and Navigation */
+"library" = "Libreria";
+"artists" = "Artisti";
+"albums" = "Album";
+"search" = "Cerca";
+"browse" = "Sfoglia";
+"songs" = "Brani";
+"processing" = "Elaborazione";
+"waiting" = "In attesa";
+"and_more" = "... e altri %d";
+
+/* Artist/Album/Track Info */
+"no_artists_found" = "Nessun artista trovato";
+"artists_will_appear" = "Gli artisti compariranno qui quando ascolterai dei brani";
+"no_albums_found" = "Nessun album trovato";
+"albums_will_appear" = "Gli album compariranno qui quando ascolterai dei brani";
+"artist" = "Artista";
+"album" = "Album";
+"track_number" = "%d";
+"play" = "Riproduci";
+"shuffle" = "Casuale";
+"wrong_artist" = "Artista sbagliato?";
+"data_provided_by" = "Dati forniti da %@";
+"open_spotify" = "OPEN SPOTIFY";
+"loading_artist" = "Caricamento artista...";
+
+/* Player */
+"playing_queue" = "Coda di riproduzione";
+"no_songs_in_queue" = "Nessun brano in coda";
+"no_track_selected" = "Nessun brano selezionato";
+
+/* Search */
+"search_your_music_library" = "Cerca nella tua libreria";
+"find_songs_artists_albums_playlists" = "Trova brani, artisti, album e playlist";
+"no_results_found" = "Nessun risultato";
+"try_different_keywords" = "Prova a cercare con altre parole";
+
+/* Context Menu Actions */
+"show_artist_page" = "Mostra artista";
+"add_to_playlist_ellipsis" = "Aggiungi a playlist...";
+"delete_file" = "Elimina file";
+"delete_file_confirmation" = "Vuoi davvero eliminare '%@'? L'azione non si può annullare.";
+
+/* Settings */
+"appearance" = "Aspetto";
+"information" = "Informazioni";
+"minimalist_library_icons" = "Icone minimal nella libreria";
+"force_dark_mode" = "Forza modalità scura";
+"version" = "Versione";
+"app_name" = "Nome app";
+"cosmos_music_player" = "Ye Player";
+"github_repository" = "Repository GitHub";
+"use_simple_icons" = "Usa icone semplici senza sfondo colorato nelle sezioni della libreria.";
+"override_system_appearance" = "Ignora l'aspetto di sistema e usa sempre la modalità scura.";
+"background_color" = "Colore di sfondo";
+"choose_color_theme" = "Scegli il colore degli effetti di sfondo in tutte le schermate.";
+"library_section" = "Libreria";
+"home_sections" = "Sezioni della Home";
+"choose_visible_sections" = "Scegli quali sezioni vedere nella Home";
+"remove_from_library_only" = "Rimuovi solo dalla libreria";
+"remove_from_library_only_description" = "Se attivo, eliminando un brano lo togli solo dalla libreria: il file resta sul dispositivo.";
+"auto_folder_playlists" = "Crea playlist dalle cartelle";
+"auto_folder_playlists_description" = "Se attivo, viene creata una playlist per ogni cartella di musica, sempre aggiornata.";
+"delete_folder_playlists_title" = "Eliminare le playlist delle cartelle?";
+"delete_folder_playlists_message" = "La creazione automatica è disattivata. Vuoi eliminare le playlist delle cartelle già create? I file musicali non vengono toccati.";
+"delete_folder_playlists_confirm" = "Elimina playlist";
+"keep_folder_playlists" = "Mantieni playlist";
+"player_controls" = "Controlli del player";
+"show_lyrics_button" = "Mostra il pulsante Testi";
+"show_sleep_timer_button" = "Mostra il pulsante Timer";
+
+/* Liked Songs Actions */
+"add_to_liked_songs" = "Aggiungi ai preferiti";
+"remove_from_liked_songs" = "Rimuovi dai preferiti";
+
+/* Search Categories */
+"all" = "Tutto";
+
+/* Sync and Connection */
+"library_out_of_sync" = "Libreria non sincronizzata";
+"library_sync_message" = "La libreria non è sincronizzata con iCloud.";
+"offline_mode" = "Modalità offline";
+"offline_mode_message" = "Sincronizzazione iCloud disattivata.";
+"icloud_connection_required" = "Serve iCloud";
+
+/* Tutorial/Onboarding */
+"welcome_to_cosmos" = "Benvenuto in Ye Player";
+"sign_in_to_apple_id" = "Sign in to Apple ID";
+"sign_in_message" = "To sync your music and favorites across devices, please make sure you're signed in to your Apple ID.";
+"if_signed_in_continue" = "If you're signed in, you can continue";
+"enable_icloud_drive" = "Enable iCloud Drive";
+"icloud_drive_message" = "iCloud Drive lets you access your music files from any device and keeps your favorites synced.";
+"if_icloud_enabled_continue" = "If iCloud Drive is enabled, you can continue";
+"add_your_music" = "Add Your Music";
+"how_to_add_music" = "You can add music files to either iCloud Drive (syncs across devices) or locally (this device only):";
+"open_files_app" = "Open Files App";
+"navigate_to_icloud_drive" = "Navigate to iCloud Drive";
+"find_cosmos_player_folder" = "Find Ye Player Folder";
+"add_your_music_instruction" = "Add Your Music";
+
+/* Tutorial Status Messages */
+"signed_in_to_apple_id" = "Signed in to Apple ID";
+"not_signed_in_to_apple_id" = "Not signed in to Apple ID";
+"cannot_detect_apple_id_status" = "Cannot detect Apple ID status";
+"icloud_drive_enabled" = "iCloud Drive is enabled";
+"icloud_drive_not_enabled" = "iCloud Drive is not enabled";
+"cannot_detect_icloud_status" = "Cannot detect iCloud Drive status";
+
+/* Tutorial Instructions */
+"find_open_files_app" = "Find and open the Files app on your device";
+"tap_icloud_drive_sidebar" = "Choose 'iCloud Drive' or 'On My iPhone' in the sidebar";
+"look_for_cosmos_folder" = "Find the 'Ye Player' folder and open it";
+"copy_music_files" = "Copy your FLAC or MP3 files into this folder";
+
+/* Library Processing */
+"found_tracks" = "Trovati %d brani";
+"processing_colon" = "🎵 Elaborazione:";
+"waiting_colon" = "⏳ In attesa:";
+"percent_complete" = "%d%%";
+
+/* Subtitles and descriptions */
+"songs_count" = "%d brani";
+"your_favorites" = "I tuoi preferiti";
+"your_playlists" = "Le tue playlist";
+"browse_by_artist" = "Sfoglia per artista";
+"browse_by_album" = "Sfoglia per album";
+"unknown_album" = "Album sconosciuto";
+"unknown_artist" = "Artista sconosciuto";
+
+/* Sync result messages */
+"sync_no_new_tracks" = "Nessun nuovo brano";
+"sync_one_new_track" = "1 nuovo brano";
+"sync_multiple_new_tracks" = "%d nuovi brani";
+"sync_one_track_deleted" = "1 brano rimosso";
+"sync_multiple_tracks_deleted" = "%d brani rimossi";
+"sync_no_changes" = "La libreria è aggiornata";
+
+/* Equalizer strings */
+"equalizer" = "Equalizzatore";
+"graphic_equalizer" = "Equalizzatore grafico";
+"enable_equalizer" = "Attiva equalizzatore";
+"enable_disable_eq_description" = "Attiva o disattiva l'equalizzatore grafico";
+
+/* Manual EQ Presets */
+"manual_eq_presets" = "Preset manuali a 16 bande";
+"no_manual_presets_created" = "Nessun preset manuale";
+"create_manual_eq_description" = "Crea un preset di equalizzatore a 16 bande con cursori regolabili";
+"create_manual_16band_eq" = "Crea EQ manuale a 16 bande";
+"manual_16band_eq" = "EQ manuale a 16 bande";
+"manual_16band_description" = "Crea un equalizzatore a 16 bande con frequenze ISO standard da regolare a mano";
+"adjust_bands_after_creation" = "Potrai regolare tutte le bande dopo averlo creato";
+"frequency_bands" = "Bande di frequenza";
+"edit_equalizer" = "Modifica equalizzatore";
+"reset_to_flat" = "Azzera";
+
+/* Imported GraphicEQ Presets */
+"imported_presets" = "Preset importati";
+"no_presets_imported" = "Nessun preset importato";
+"import_graphiceq_description" = "Importa file GraphicEQ .txt per iniziare";
+"imported_graphiceq" = "GraphicEQ importato";
+"import_graphiceq_file" = "Importa file GraphicEQ";
+
+/* General EQ Settings */
+"global_settings" = "Impostazioni generali";
+"global_gain" = "Guadagno generale";
+"global_gain_description" = "Regola il volume complessivo dopo l'equalizzazione";
+"about_graphiceq_format" = "Formato GraphicEQ";
+"import_graphiceq_format_description" = "Importa file GraphicEQ .txt nel formato:";
+"frequency_gain_pair_description" = "Ogni coppia indica frequenza (Hz) e guadagno (dB)";
+"export" = "Esporta";
+"preset_info" = "Info preset";
+
+/* GraphicEQ Import View */
+"import_graphiceq" = "Importa GraphicEQ";
+"preset_name" = "Nome del preset";
+"enter_preset_name" = "Inserisci il nome del preset";
+"import_methods" = "Metodi di importazione";
+"import_from_txt_file" = "Importa da file .txt";
+"paste_graphiceq_text" = "Incolla testo GraphicEQ";
+"error" = "Errore";
+"format_info" = "Info formato";
+"expected_graphiceq_format" = "Formato GraphicEQ atteso:";
+"frequency_gain_pair" = "Ogni coppia: frequenza (Hz) guadagno (dB)";
+
+/* Text Import View */
+"paste_graphiceq" = "Incolla GraphicEQ";
+"paste_graphiceq_text_section" = "Incolla testo GraphicEQ";
+"example" = "Esempio";
+"import" = "Importa";
+
+/* Error Messages */
+"failed_to_import" = "Importazione non riuscita: %@";
+"file_import_failed" = "Importazione del file non riuscita: %@";
+"failed_to_create" = "Creazione non riuscita: %@";
+"failed_to_export" = "Esportazione del preset non riuscita";
+"failed_to_delete" = "Eliminazione del preset non riuscita";
+
+/* EQ Band Information */
+"band_count_info" = "%d bande (ridotte da %d)";
+"bands_reduced_description" = "Il tuo GraphicEQ ha più bande di quante ne supporti iOS. Le %d bande vengono mappate su %d facendo la media delle frequenze.";
+"bands_limited_warning" = "⚠️ GraphicEQ ridotto da %d a %d bande (limite di iOS)";
+
+/* Audio Settings */
+"audio_settings" = "Audio";
+"dsd_playback_mode" = "Riproduzione DSD";
+"dsd_playback_mode_description" = "Scegli come riprodurre i file DSD (DSF/DFF)";
+"dsd_mode_auto" = "Automatica (sicura)";
+"dsd_mode_pcm" = "Conversione PCM";
+"dsd_mode_dop" = "DoP (DSD su PCM)";
+"dsd_mode_auto_description" = "Converte in PCM per sicurezza, perché iOS non può verificare se l'uscita supporta DoP; scegli DoP solo con un DAC compatibile";
+"dsd_mode_pcm_description" = "Converte sempre il DSD in PCM (compatibile con tutti i dispositivi)";
+"dsd_mode_dop_description" = "Usa sempre DoP (serve un DAC esterno che supporti il DSD)";
+
+/* Sort Options */
+"sort_date_newest" = "Data di aggiunta (recenti)";
+"sort_date_oldest" = "Data di aggiunta (meno recenti)";
+"sort_name_az" = "Nome (A-Z)";
+"sort_name_za" = "Nome (Z-A)";
+"sort_size_largest" = "Dimensione (più grandi)";
+"sort_size_smallest" = "Dimensione (più piccoli)";
+
+/* Queue Actions */
+"play_next" = "Riproduci dopo";
+"add_to_queue" = "Aggiungi in coda";
+
+/* Sleep Timer */
+"sleep_timer" = "Timer di spegnimento";
+"sleep_timer_off" = "Timer spento";
+"sleep_timer_15_minutes" = "15 minuti";
+"sleep_timer_30_minutes" = "30 minuti";
+"sleep_timer_45_minutes" = "45 minuti";
+"sleep_timer_60_minutes" = "60 minuti";
+"cancel_sleep_timer" = "Annulla timer";
+
+/* Bulk Selection */
+"select" = "Seleziona";
+"select_all" = "Seleziona tutto";
+"bulk_actions" = "Azioni";
+"add_to_liked" = "Aggiungi ai preferiti";
+"remove_from_liked" = "Rimuovi dai preferiti";
+"delete_files" = "Elimina file";
+"delete_files_confirmation" = "Elimina file";
+"selected_count_singular" = "%d selezionato";
+"selected_count_plural" = "%d selezionati";
+"delete_files_confirmation_message" = "Vuoi davvero eliminare %d file? L'azione non si può annullare.";
+
+/* ============================================================
+   App Intents (Siri / Shortcuts) — added in the Siri
+   modernization pass. Keys are the English source strings.
+   ============================================================ */
+
+/* Intent titles & descriptions */
+"Resume Playback" = "Resume Playback";
+"Resumes playing your music where you left off." = "Resumes playing your music where you left off.";
+"Audio" = "Audio";
+"Play Music" = "Play Music";
+"Plays a song, album, artist or playlist from your Ye Player library." = "Plays a song, album, artist or playlist from your Ye Player library.";
+"Playback" = "Playback";
+"Add to Playlist" = "Add to Playlist";
+"Generate Mix" = "Generate Mix";
+"Builds a mix from your Ye Player library matching a mood or description and starts playing it." = "Builds a mix from your Ye Player library matching a mood or description and starts playing it.";
+"Toggle Favorite" = "Toggle Favorite";
+"Favorite Current Song" = "Favorite Current Song";
+"Adds the currently playing Ye Player song to Liked Songs." = "Adds the currently playing Ye Player song to Liked Songs.";
+"%@ is already in your Liked Songs." = "%@ is already in your Liked Songs.";
+"Added %@ to your Liked Songs." = "Added %@ to your Liked Songs.";
+"There isn't a song playing in Ye Player right now." = "There isn't a song playing in Ye Player right now.";
+"Add to Queue" = "Add to Queue";
+"Play Playlist" = "Play Playlist";
+"Save Mix as Playlist" = "Save Mix as Playlist";
+"Song Card" = "Song Card";
+"Playlist Card" = "Playlist Card";
+"Mix Card" = "Mix Card";
+
+/* Parameter titles & prompts */
+"Track" = "Track";
+"Play Next" = "Play Next";
+"Playlist" = "Playlist";
+"Description" = "Description";
+"What kind of mix do you want?" = "What kind of mix do you want?";
+
+/* Dialogs */
+"Added %@ to your favorites." = "Added %@ to your favorites.";
+"Removed %@ from your favorites." = "Removed %@ from your favorites.";
+"Added %@ to %@." = "Added %1$@ to %2$@.";
+"Added" = "Added";
+"Playing your mix: %@." = "Playing your mix: %@.";
+"Now playing" = "In riproduzione";
+
+/* Errors */
+"There's no music in your Ye Player library yet." = "There's no music in your Ye Player library yet.";
+"No matching music was found in your library." = "No matching music was found in your library.";
+"You can only take that action on individual songs." = "You can only take that action on individual songs.";
+"That song is already in this playlist." = "That song is already in this playlist.";
+"Your Ye Player library isn't available right now. Open Ye Player and try again." = "Your Ye Player library isn't available right now. Open Ye Player and try again.";
+"Ye Player couldn't do that right now. Please try again." = "Ye Player couldn't do that right now. Please try again.";
+"Playback failed. Please try again in the app." = "Playback failed. Please try again in the app.";
+"Your library is empty, so there's nothing to build a mix from." = "Your library is empty, so there's nothing to build a mix from.";
+"That mix isn't available anymore. Ask for a new one." = "That mix isn't available anymore. Ask for a new one.";
+
+/* Enum case labels */
+"Shuffle" = "Casuale";
+"Repeat" = "Ripeti";
+"Next" = "Successivo";
+"Last" = "Last";
+"Like" = "Mi piace";
+"Dislike" = "Dislike";
+"Unset" = "Unset";
+
+/* Entity display representations */
+"%@ by %@" = "%1$@ by %2$@";
+"album %@" = "album %@";
+"%@ playlist" = "%@ playlist";
+"playlist %@" = "playlist %@";
+"^[%lld song](inflect: true)" = "^[%lld song](inflect: true)";
+"Warmup Audio Queue Result" = "Warmup Audio Queue Result";
+
+/* Snippet cards */
+"Play next" = "Riproduci dopo";
+"Add to queue" = "Aggiungi in coda";
+"Remove from favorites" = "Rimuovi dai preferiti";
+"Add to favorites" = "Aggiungi ai preferiti";
+"Play playlist" = "Riproduci playlist";
+"^[%lld song](inflect: true) · %lld min" = "^[%lld song](inflect: true) · %lld min";
+"Saved" = "Salvata";
+"Save" = "Salva";
+"Save mix as playlist" = "Save mix as playlist";
+
+/* AI playlist generation (in-app) */
+"ai_playlist_title" = "Playlist con IA";
+"ai_playlist_description" = "Descrivi la playlist che vuoi: l'IA sul dispositivo sceglie i brani adatti dalla libreria.";
+"ai_playlist_placeholder" = "Serata tranquilla, allenamento, un artista…";
+"ai_playlist_generate" = "Genera";
+"ai_playlist_generating" = "Generazione…";
+"ai_playlist_failed" = "Impossibile creare la playlist. Prova con un'altra descrizione.";
+"ai_playlist_button" = "Crea playlist con l'IA";
+
+"ai_playlist_created_title" = "Playlist creata";
+"ai_playlist_created_message" = "“%@” creata con %d brani.";
+
+/* In-place search bars and queue navigation */
+"search_songs" = "Cerca brani, artisti, album";
+"search_artists" = "Cerca artisti";
+"search_albums" = "Cerca album";
+"search_playlists" = "Cerca playlist";
+
+/* Library scan interval and album-artist browsing */
+"album_artists" = "Artisti degli album";
+"all_artists" = "Tutti gli artisti";
+"library_scan_frequency" = "Scansione automatica";
+"library_scan_frequency_description" = "Ogni quanto Ye Player ricontrolla i file all'avvio. Il pulsante di sincronizzazione ricontrolla subito.";
+"checking_library_formats" = "Controllo dei formati audio…";
+"scan_every_launch" = "A ogni avvio";
+"scan_hourly" = "Al massimo ogni ora";
+"scan_daily" = "Al massimo ogni giorno";
+"scan_weekly" = "Al massimo ogni settimana";
+"scan_manual_only" = "Solo manuale";
+
+/* Playback failures the user can act on */
+"playback_track_unavailable" = "Impossibile riprodurre il brano. Il file potrebbe essere stato spostato o rimosso.";
+"playback_download_stalled" = "Download bloccato. Controlla la connessione e riprova.";
+"playback_audio_unavailable" = "L'uscita audio non è disponibile al momento. Controlla la connessione e riprova.";
+"playback_format_needs_phone" = "Questo formato non si può riprodurre con CarPlay. Riproducilo dal telefono o scegli un altro brano.";
+
+/* Lyrics screen */
+"lyrics" = "Testi";
+"close" = "Chiudi";
+"lyrics_copy" = "Copia testo";
+"lyrics_more_actions" = "Altre azioni sul testo";
+"lyrics_seek_hint" = "Riproduce il brano da questa riga";
+"lyrics_back_to_current" = "Torna alla riga attuale";
+"lyrics_instrumental_break" = "Pausa strumentale";
+"lyrics_instrumental" = "Strumentale";
+"lyrics_instrumental_message" = "Questo brano non ha testo";
+"lyrics_unavailable" = "Testo non disponibile";
+"lyrics_unavailable_message" = "Testo non trovato per questo brano";
+"lyrics_loading" = "Caricamento del testo";
+"lyrics_loading_message" = "Ricerca nei metadati e online";
+"lyrics_search_again" = "Cerca di nuovo";
+
+/* App appearance */
+"app_appearance" = "Aspetto dell'app";
+"app_appearance_description" = "Scegli l'aspetto di Ye Player o segui l'impostazione del dispositivo.";
+"appearance_system" = "Sistema";
+"appearance_light" = "Chiaro";
+"appearance_dark" = "Scuro";
+"lyrics_choose_version" = "Scegli versione";
+"lyrics_synced" = "Sincronizzato";
+"queue_full_list_from_search" = "Metti in coda tutta la lista dalla ricerca";
+"queue_full_list_from_search_description" = "Quando riproduci un brano trovato con la ricerca, metti in coda tutta la lista da cui proviene invece dei soli risultati.";
+"split_artists_on_comma" = "Separa gli artisti con le virgole";
+"split_artists_on_comma_description" = "Considera “A, B” come due artisti. Spento di base, perché le virgole compaiono anche in nomi veri come “Earth, Wind & Fire”.";
+
+/* Additional interface localization */
+"playlist_cover" = "Copertina della playlist";
+"change_cover_image" = "Cambia copertina";
+"remove_custom_cover" = "Rimuovi copertina personalizzata";
+"unknown" = "Sconosciuto";
+"searching" = "Ricerca…";
+"albums_count_singular" = "%d album";
+"albums_count_plural" = "%d album";
+"disc_number" = "Disco %d";
+"imported_song_count_singular" = "%d brano importato";
+"imported_song_count_plural" = "%d brani importati";
+"songs_already_in_library" = "%d già in libreria";
+"import_summary" = "%d importati, %d saltati";
+"setting_up_icloud_library" = "Preparazione della libreria…";
+"setting_up_offline_library" = "Preparazione della libreria…";
+"setting_up_local_library" = "Preparazione della libreria…";
+"manual_parametric_eq" = "EQ parametrico manuale";
+"create_manual_eq" = "Crea EQ manuale";
+"bands" = "Bande";
+"create_parametric_eq_description" = "Crea un preset parametrico con fino a 16 bande modificabili.";
+"edit_parametric_bands_description" = "Potrai modificare frequenza, guadagno e Q di ogni banda.";
+"parametric_editor" = "Editor parametrico";
+"band_count" = "%d / %d bande";
+"add_band" = "Aggiungi banda";
+"remove_band" = "Rimuovi banda";
+"selected_band" = "Banda selezionata";
+"band_number" = "Banda %d";
+"frequency" = "Frequenza";
+"gain" = "Guadagno";
+"sort_manual_order" = "Ordine manuale";
+"sort_artist_az" = "Artista A–Z";
+"sort_artist_za" = "Artista Z–A";
+
+/* UI refresh */
+"recently_added" = "Aggiunti di recente";
+"sync_library" = "Sincronizza libreria";
+"now_playing" = "In riproduzione";
+"more_options" = "Altre opzioni";
+"remove_from_playlist" = "Rimuovi dalla playlist";
+"show_album" = "Vai all'album";
+"see_all" = "Mostra tutto";
+"open_now_playing" = "Apre il player";
+"previous_track" = "Precedente";
+"next_track" = "Successivo";
+"pause" = "Pausa";
+"up_next" = "Prossimi brani";
+"playing_next" = "A seguire";
+"volume" = "Volume";
+"audio_output" = "Uscita audio";
+"repeat" = "Ripeti";
+"new_playlist" = "Nuova playlist";
+"close_player" = "Chiudi il player";
+"artwork" = "Copertina";
+"sort_by" = "Ordina";
+"toggle_on" = "Attivo";
+"toggle_off" = "Spento";
+"home" = "Home";
+"shuffle_all" = "Tutto casuale";
+"recently_played" = "Ascoltati di recente";
+"welcome_title" = "Benvenuto in Ye Player";
+"welcome_message" = "Apri il Tracker per iniziare ad ascoltare.";
+"made_by_you" = "Create da te";
+"from_your_library" = "Dalla tua libreria";
+"continue_listening" = "Continua ad ascoltare";
+"start_listening" = "Inizia ad ascoltare";
+"your_mixes" = "I tuoi mix";
+"mix_format" = "Mix %@";
+"rediscover" = "Riscopri";
+"your_artists" = "I tuoi artisti";
+"recent_searches" = "Ricerche recenti";
+"clear" = "Cancella";
+"grid_view" = "Griglia";
+"list_view" = "Elenco";
+"recents" = "Recenti";
+"play_all" = "Riproduci";
+"made_for_you" = "Creati per te";
+"on_repeat" = "In loop";
+"favorites_mix" = "Mix dei preferiti";
+"deep_cuts" = "Chicche";
+"hires_mix" = "Mix Hi-Res";
+"fresh_additions" = "Ultimi arrivi";
+"decade_mix_format" = "Mix anni %@";
+"long_listens" = "Ascolti lunghi";
+"your_month_format" = "Il tuo %@";
+"added_in_format" = "Aggiunti a %@";
+"this_time_last_year" = "Un anno fa";
+"mix_on_repeat_desc" = "I più ascoltati di recente";
+"mix_favorites_desc" = "I brani che ami";
+"mix_deep_cuts_desc" = "Brani mai ascoltati degli artisti che ascolti";
+"mix_hires_desc" = "File a 24 bit e ad alta frequenza";
+"mix_fresh_desc" = "Le ultime novità in libreria";
+"mix_decade_desc" = "Album del decennio";
+"mix_long_desc" = "Brani di sette minuti o più";
+"mix_artist_desc" = "Tutti i suoi brani, in ordine casuale";
+"mix_moment_desc" = "Quello che ascoltavi allora";
+"mix_added_desc" = "Quello che è arrivato in libreria allora";
+"library_tab" = "Libreria";
+"rediscover_year_format" = "Riscopri il %@";
+"forgotten_favorites" = "Preferiti dimenticati";
+"old_gems" = "Vecchie perle";
+"you_recently_played" = "Ascoltati di recente";
+"mix_habit_desc" = "Da quello che ascolti";
+"mix_time_desc" = "Quello che ascolti a quest'ora";
+"mix_pair_format" = "%@ e %@";
+"your_mornings" = "Le tue mattine";
+"your_afternoons" = "I tuoi pomeriggi";
+"your_evenings" = "Le tue serate";
+"your_nights" = "A notte fonda";
+"halo_style" = "Sfondo";
+"halo_silk" = "Seta";
+"halo_aurora" = "Aurora";
+"halo_lines" = "Linee";
+"halo_classic" = "Classico";
+"halo_glow" = "Bagliore";
+"halo_none" = "Nessuno";
+"halo_motion" = "Anima lo sfondo";
+"halo_style_desc" = "La luce dietro ogni schermata, nel tuo colore. Senza animazione si risparmia batteria.";
+"theme_color" = "Colore del tema";
+"theme_color_desc" = "Usato per pulsanti, evidenziazioni, lo sfondo e il player.";
+"library_items" = "Mostrati in Libreria";
+"library_items_desc" = "Scegli cosa elenca e filtra la scheda Libreria.";
+"listening_history" = "Cronologia di ascolto";
+"clear_listening_history" = "Cancella cronologia di ascolto";
+"listening_history_desc" = "Quello che ascolti resta su questo dispositivo. Serve per Inizia ad ascoltare, Creati per te e Riscopri.";
+"clear_listening_history_msg" = "Mix e recenti ripartiranno da zero. Libreria, playlist e preferiti non vengono toccati.";
+"forgotten_favorites_desc" = "Amati un tempo, non ascoltati di recente";
+"long_time_no_hear" = "Da tanto non li senti";
+"long_time_no_hear_desc" = "Artisti che non ascolti da un po'";
+"unfinished_albums" = "Album lasciati a metà";
+"unfinished_albums_desc" = "Il resto degli album che hai iniziato";
+"deep_cuts_desc" = "Brani mai ascoltati degli artisti che ami";
+"first_loves" = "Primi amori";
+"first_loves_desc" = "I primi brani che hai ascoltato qui";
+"decade_label_format" = "Anni %@";
+"decade_mix_desc" = "Dalla tua libreria";
+"old_gems_desc" = "L'angolo più vecchio della libreria";
+
+/* Lyrics timing */
+"lyrics_adjust_timing" = "Regola la sincronia";
+"lyrics_timing_title" = "Sincronia del testo";
+"lyrics_timing_earlier" = "Prima";
+"lyrics_timing_later" = "Dopo";
+"lyrics_timing_earlier_by" = "Mostra il testo %@ secondi prima";
+"lyrics_timing_later_by" = "Mostra il testo %@ secondi dopo";
+"lyrics_timing_tap_line" = "Tocca quando inizia la riga";
+"lyrics_timing_tap_line_hint" = "Tocca nel momento in cui senti iniziare la riga evidenziata o la successiva.";
+"lyrics_timing_reset" = "Azzera sincronia";
+"lyrics_timing_in_sync" = "Nessuna correzione";
+"lyrics_timing_value_earlier" = "Testo %@ secondi prima";
+"lyrics_timing_value_later" = "Testo %@ secondi dopo";
+"player_background" = "Sfondo del player";
+"player_bg_artwork" = "Copertina";
+"player_bg_blend" = "Copertina + tema";
+"player_bg_theme" = "Tema";
+"player_bg_blur" = "Copertina sfocata";
+"player_bg_desc" = "Come viene colorato il player a schermo intero.";
+"siri" = "Siri";
+"siri_allowed" = "Allowed";
+"siri_not_allowed" = "Not Allowed";
+"siri_allow" = "Allow Siri";
+"siri_open_settings" = "Open Settings";
+"siri_desc" = "Ask Siri to play songs, albums, playlists and mixes in Ye Player, or to like the song that is playing.";
+"song_mix" = "Mix del brano";
+"mix_in_the_car" = "In auto";
+"mix_on_headphones" = "In cuffia";
+"mix_bluetooth_sessions" = "Sessioni Bluetooth";
+"mix_out_loud" = "Ad alto volume";
+"mix_on_airplay" = "Su AirPlay";
+"mix_weekend_mornings" = "Mattine del weekend";
+"mix_weekend_afternoons" = "Pomeriggi del weekend";
+"mix_weekend_evenings" = "Serate del weekend";
+"mix_weekend_nights" = "Notti del weekend";
+"mix_context_desc" = "Quello che ascolti di solito in questa situazione";
+"mix_weekend_desc" = "Quello che ascolti a quest'ora nel weekend";
+"Play Liked Songs" = "Play Liked Songs";
+"Plays the songs you liked, shuffled." = "Plays the songs you liked, shuffled.";
+"You haven't liked any songs in Ye Player yet." = "You haven't liked any songs in Ye Player yet.";
+"Library" = "Libreria";
+"Navigation" = "Navigation";
+"Mix" = "Mix";
+"siri_mix_shelf_subtitle" = "The first mix on the shelf";
+"Play Mix" = "Play Mix";
+"Plays one of your Made for You or Rediscover mixes." = "Plays one of your Made for You or Rediscover mixes.";
+"Play ${mix}" = "Play ${mix}";
+"Playing %@." = "Playing %@.";
+"Your mixes aren't ready yet. Open Ye Player once so it can make them." = "Your mixes aren't ready yet. Open Ye Player once so it can make them.";
+"Play Song Mix" = "Play Song Mix";
+"Plays a mix of songs like the current song, or like a song you name." = "Plays a mix of songs like the current song, or like a song you name.";
+"Song" = "Brano";
+"Leave empty to use the song playing now." = "Leave empty to use the song playing now.";
+"Playing a mix based on %@." = "Playing a mix based on %@.";
+"I couldn't find a song called %@ in Ye Player." = "I couldn't find a song called %@ in Ye Player.";
+"I couldn't find %@ in your Ye Player library." = "I couldn't find %@ in your Ye Player library.";
+"Control Playback" = "Control Playback";
+"Pause, skip, go back, restart, shuffle, repeat, unlike the current song, ask what's playing or cancel the sleep timer." = "Pause, skip, go back, restart, shuffle, repeat, unlike the current song, ask what's playing or cancel the sleep timer.";
+"Command" = "Command";
+"Player Command" = "Player Command";
+"Pause the music" = "Pause the music";
+"Pause" = "Pausa";
+"Stop the music" = "Stop the music";
+"Pause playback" = "Pause playback";
+"Next song" = "Next song";
+"Skip this song" = "Skip this song";
+"Skip" = "Skip";
+"Play the next song" = "Play the next song";
+"Previous song" = "Previous song";
+"Go back" = "Go back";
+"Play the previous song" = "Play the previous song";
+"Previous" = "Precedente";
+"Restart this song" = "Restart this song";
+"Play this song again" = "Play this song again";
+"Start the song over" = "Start the song over";
+"Turn on shuffle" = "Turn on shuffle";
+"Shuffle on" = "Shuffle on";
+"Shuffle the queue" = "Shuffle the queue";
+"Turn off shuffle" = "Turn off shuffle";
+"Shuffle off" = "Shuffle off";
+"Stop shuffling" = "Stop shuffling";
+"Turn on repeat" = "Turn on repeat";
+"Repeat on" = "Repeat on";
+"Repeat the queue" = "Repeat the queue";
+"Repeat all" = "Repeat all";
+"Repeat this song" = "Repeat this song";
+"Loop this song" = "Loop this song";
+"Repeat one" = "Repeat one";
+"Turn off repeat" = "Turn off repeat";
+"Repeat off" = "Repeat off";
+"Stop repeating" = "Stop repeating";
+"Unlike this song" = "Unlike this song";
+"Remove this song from favorites" = "Remove this song from favorites";
+"Remove this song from Liked Songs" = "Remove this song from Liked Songs";
+"I don't like this song" = "I don't like this song";
+"What's playing" = "What's playing";
+"What song is this" = "What song is this";
+"What's this song" = "What's this song";
+"Who sings this" = "Who sings this";
+"Cancel the sleep timer" = "Cancel the sleep timer";
+"Turn off the sleep timer" = "Turn off the sleep timer";
+"Stop the sleep timer" = "Stop the sleep timer";
+"Sleep timer cancelled." = "Sleep timer cancelled.";
+"Paused." = "Paused.";
+"Skipped." = "Skipped.";
+"Playing the previous song." = "Playing the previous song.";
+"Restarting %@." = "Restarting %@.";
+"Shuffle is on." = "Shuffle is on.";
+"Shuffle is off." = "Shuffle is off.";
+"Repeat is on." = "Repeat is on.";
+"Repeating %@." = "Repeating %@.";
+"Repeat is off." = "Repeat is off.";
+"%@ isn't in your Liked Songs." = "%@ isn't in your Liked Songs.";
+"Now playing %@ by %@." = "Now playing %@ by %@.";
+"%@ by %@ is paused." = "%@ by %@ is paused.";
+"Set Sleep Timer" = "Set Sleep Timer";
+"Stops the music in Ye Player after the time you choose." = "Stops the music in Ye Player after the time you choose.";
+"Duration" = "Duration";
+"For how long?" = "For how long?";
+"Stop the music in ${duration}" = "Stop the music in ${duration}";
+"Ye Player will stop playing in %lld minutes." = "Ye Player will stop playing in %lld minutes.";
+"Sleep Timer" = "Timer di spegnimento";
+"Sleep Timer Duration" = "Sleep Timer Duration";
+"5 minutes" = "5 minutes";
+"five minutes" = "five minutes";
+"10 minutes" = "10 minutes";
+"ten minutes" = "ten minutes";
+"15 minutes" = "15 minutes";
+"fifteen minutes" = "fifteen minutes";
+"a quarter of an hour" = "a quarter of an hour";
+"20 minutes" = "20 minutes";
+"twenty minutes" = "twenty minutes";
+"30 minutes" = "30 minutes";
+"thirty minutes" = "thirty minutes";
+"half an hour" = "half an hour";
+"45 minutes" = "45 minutes";
+"forty-five minutes" = "forty-five minutes";
+"three quarters of an hour" = "three quarters of an hour";
+"1 hour" = "1 hour";
+"an hour" = "an hour";
+"one hour" = "one hour";
+"60 minutes" = "60 minutes";
+"90 minutes" = "90 minutes";
+"an hour and a half" = "an hour and a half";
+"one and a half hours" = "one and a half hours";
+"2 hours" = "2 hours";
+"two hours" = "two hours";
+"120 minutes" = "120 minutes";
+"Queue Song" = "Queue Song";
+"Plays a song you name next, or adds it to the end of the queue." = "Plays a song you name next, or adds it to the end of the queue.";
+"Position" = "Position";
+"Queue Position" = "Queue Position";
+"next" = "next";
+"after this song" = "after this song";
+"later" = "later";
+"at the end of the queue" = "at the end of the queue";
+"${position}: ${songName}" = "${position}: ${songName}";
+"%@ will play next." = "%@ will play next.";
+"Added %@ to the queue." = "Added %@ to the queue.";
+"Create Playlist" = "Create Playlist";
+"Creates a playlist in Ye Player, optionally starting with the song playing now." = "Creates a playlist in Ye Player, optionally starting with the song playing now.";
+"Name" = "Nome";
+"What should the playlist be called?" = "What should the playlist be called?";
+"Add the current song" = "Add the current song";
+"Create the playlist ${name}" = "Create the playlist ${name}";
+"Created %@ with %@." = "Created %@ with %@.";
+"Created the playlist %@." = "Created the playlist %@.";
+"Search and Play" = "Search and Play";
+"Plays the playlist, mix, artist, album or song that best matches what you say." = "Plays the playlist, mix, artist, album or song that best matches what you say.";
+"What do you want to hear?" = "What do you want to hear?";
+"Play ${query}" = "Play ${query}";
+"Open Ye Player Screen" = "Open Ye Player Screen";
+"Opens Ye Player on Home, Library, Search, Liked Songs, Playlists, Artists, Albums, Songs or the player." = "Opens Ye Player on Home, Library, Search, Liked Songs, Playlists, Artists, Albums, Songs or the player.";
+"Screen" = "Screen";
+"Open ${screen}" = "Open ${screen}";
+"Home" = "Home";
+"my library" = "my library";
+"Search" = "Cerca";
+"Liked Songs" = "Brani preferiti";
+"favorites" = "favorites";
+"Playlists" = "Playlist";
+"Artists" = "Artisti";
+"Albums" = "Album";
+"Songs" = "Brani";
+"all songs" = "all songs";
+"Now Playing" = "In riproduzione";
+"the player" = "the player";
+"Shuffle Music" = "Shuffle Music";
+"Shuffles your whole Ye Player library, or one artist." = "Shuffles your whole Ye Player library, or one artist.";
+"Artist" = "Artista";
+"Shuffle ${artist}" = "Shuffle ${artist}";
+"Shuffling %@." = "Shuffling %@.";
+"Shuffling your library." = "Shuffling your library.";
+"Add Current Song to Playlist" = "Add Current Song to Playlist";
+"Adds the song playing in Ye Player to one of your playlists." = "Adds the song playing in Ye Player to one of your playlists.";
+"Add the current song to ${playlist}" = "Add the current song to ${playlist}";
+"%@ is already in %@." = "%@ is already in %@.";
+"Song Mix" = "Song Mix";
+"artist_info_source" = "Fonte: %@";
+"artist_photo_source" = "Foto: %@";
+"artist_bio_summarized" = "Riassunto sul dispositivo";
+"why_play_format" = "What you play %@";
+"why_play_often" = "What you play most";
+"why_in_morning" = "in the morning";
+"why_in_afternoon" = "in the afternoon";
+"why_in_evening" = "in the evening";
+"why_at_night" = "at night";
+"why_weekend_morning" = "on weekend mornings";
+"why_weekend_afternoon" = "on weekend afternoons";
+"why_weekend_evening" = "on weekend evenings";
+"why_weekend_night" = "on weekend nights";
+"why_weekday_morning" = "on weekday mornings";
+"why_weekday_afternoon" = "on weekday afternoons";
+"why_weekday_evening" = "on weekday evenings";
+"why_weekday_night" = "on weekday nights";
+"why_on_weekends" = "on weekends";
+"why_on_weekdays" = "on weekdays";
+"why_route_car" = "in the car";
+"why_route_headphones" = "on headphones";
+"why_route_bluetooth" = "over Bluetooth";
+"why_route_speaker" = "out loud";
+"why_route_airplay" = "over AirPlay";
+"why_mostly_format" = "mostly %@";
+"why_mostly_era_format" = "mostly %1$@ from the %2$@";
+"why_era_format" = "mostly music from the %@";
+"why_listens_format" = "%d listens";
+"why_artists_format" = "Around %@";
+"why_library_format" = "%d songs in your library";
+"why_faded_format" = "Set aside for %d weeks";
+"why_lapsed_title" = "Out of Rotation";
+"why_lapsed_format" = "Favorites you stopped playing %@";
+"why_lapsed_any" = "Favorites from your habits you stopped playing";
+"why_obsessions_title" = "Brief Obsessions";
+"why_obsessions_desc" = "Artists you played on repeat for a while, then dropped";
+"playlist_mix" = "Mix della playlist";
+"halo_size" = "Dimensione";
+"halo_size_full" = "Grande";
+"halo_size_mini" = "Mini";
+"halo_shape" = "Forma";
+"halo_shape_random" = "Casuale";
+"choose_cover_from_photos" = "Scegli da Foto";
+"choose_cover_from_files" = "Scegli da File";
+"fresh_finds" = "Nuove scoperte";
+"why_fresh_mode_format" = "Never played, in the spirit of what you play %@";
+"why_fresh_mode_any" = "Never played, in the spirit of what you play most";
+"why_fresh_taste" = "Never played, close to what you love";
+"why_fresh_loved_format" = "%d by artists you love";
+"Play Something for Now" = "Play Something for Now";
+"Plays the mix for the way you usually listen at this time of day, on the speaker or headphones playing now." = "Plays the mix for the way you usually listen at this time of day, on the speaker or headphones playing now.";
+"For Tonight" = "For Tonight";
+"Play something for now" = "Play something for now";
+"add_music" = "Aggiungi musica";
+"add_songs_files" = "Aggiungi brani";
+"add_folder" = "Aggiungi cartella";
+"music_folders" = "Cartelle musicali";
+"music_folders_footer" = "Songs in these folders are added to your library where they are, without being copied. Folders on this device, in iCloud Drive or on a USB drive can be added.";
+"no_music_folders" = "Nessuna cartella aggiunta";
+"folder_unsupported_title" = "Folder Not Supported";
+"folder_unsupported_message" = "Ye Player can only add folders that are on this device, in iCloud Drive or on a USB drive. Folders from other services such as Google Drive, OneDrive, Dropbox or network shares can't be added.";
+"folder_already_in_library" = "This folder is already part of your library: Ye Player scans its own folder automatically.";
+"folder_already_linked" = "This folder is already one of your music folders.";
+"folder_added_format" = "Added %@. Looking for songs…";
+"folder_add_failed" = "This folder couldn't be added.";
+"reconnect" = "Ricollega";
+"folder_needs_reconnect" = "Not available. Reconnect to keep it up to date.";
+"remove_folder_title" = "Rimuovere la cartella?";
+"remove_folder_message" = "I suoi brani verranno tolti dalla libreria. I file non vengono eliminati.";
+"remove_folder" = "Rimuovi";
+"folders" = "Cartelle";
+"on_this_device" = "Su questo dispositivo";
+"icloud_drive" = "iCloud Drive";
+"folder_no_songs" = "Nessun brano in questa cartella";
+"folder_reconnected" = "Cartella ricollegata";
+"resume_on_carplay_connect" = "Riprendi quando si collega CarPlay";
+"You already have %@. %@ is in it." = "You already have %@. %@ is in it.";
+"You already have a playlist called %@." = "You already have a playlist called %@.";
+"various_artists" = "Artisti vari";
+"support_cosmos" = "Support Ye Player";
+"support_prompt_message" = "Ye Player is free and open source. If you enjoy it, a donation helps keep it going.";
+"support_footer" = "Donations go through PayPal or GitHub Sponsors.";
+"support_monthly_reminder" = "Monthly Reminder";
+"support_not_now" = "Not Now";
+"support_dont_ask_again" = "Don’t Ask Again";
+"support_paypal" = "Donate with PayPal";
+"support_github" = "Sponsor on GitHub";
+"support_i_donated" = "I’ve Donated ❤️";
+"support_thank_you_badge" = "Thank you for your support";
+"sort_release_oldest" = "Anno di uscita (meno recenti)";
+"sort_release_newest" = "Anno di uscita (recenti)";
+"volume_levelling" = "Livellamento volume";
+"volume_levelling_off" = "Spento";
+"volume_levelling_per_song" = "Per brano";
+"volume_levelling_per_album" = "Per album";
+"volume_levelling_footer" = "Uniforma il volume tra i brani usando i tag ReplayGain.";
+"import_playlist_m3u" = "Importa playlist (M3U)";
+"export_playlist_m3u8" = "Esporta playlist (.m3u8)";
+"playlist_import_title" = "Importazione playlist";
+"playlist_import_summary" = "Importati %d brani su %d";
+"playlist_import_saved_as" = "Salvata come “%@”";
+"playlist_import_not_found" = "Non trovati in libreria";
+"playlist_import_none_matched" = "Nessuno di questi brani è in libreria, quindi la playlist non è stata creata.";
+"playlist_import_repeats" = "%d brani ripetuti compaiono una sola volta: una playlist contiene ogni brano una volta.";
+"playlist_import_open" = "Apri playlist";
+"playlist_import_failed" = "Impossibile importare la playlist";
+"playlist_import_unreadable" = "Impossibile leggere il file.";
+"playlist_import_empty" = "Questa playlist non contiene brani.";
+"playlist_importing" = "Importazione playlist…";
+"library_add_row_subtitle" = "Brani, una cartella o una playlist M3U";
+"settings_playback" = "Riproduzione";
+"settings_siri_history" = "Siri e cronologia";
+"settings_appearance_detail" = "Tema, colore, sfondi";
+"settings_playback_detail" = "Equalizzatore, volume, DSD, pulsanti del player";
+"settings_library_detail" = "Cartelle, scansione, cosa mostrare";
+"settings_siri_history_detail" = "Comandi vocali, cronologia di ascolto";
+
+
+"Altre" = "Altre";

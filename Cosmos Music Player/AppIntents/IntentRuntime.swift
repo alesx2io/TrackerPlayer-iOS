@@ -35,12 +35,12 @@ enum IntentFailure: Error, CustomLocalizedStringResourceConvertible {
         switch self {
         case .libraryUnavailable:
             LocalizedStringResource(
-                "Your Cosmos library isn't available right now. Open Cosmos and try again.",
+                "Your Ye Player library isn't available right now. Open Ye Player and try again.",
                 comment: "Spoken when an App Intent could not read or write the music library database."
             )
         case .unexpected:
             LocalizedStringResource(
-                "Cosmos couldn't do that right now. Please try again.",
+                "Ye Player couldn't do that right now. Please try again.",
                 comment: "Spoken when an App Intent failed for an unexpected reason."
             )
         }

@@ -325,11 +325,11 @@ class ShareViewController: SLComposeServiceViewController {
         }
 
         guard Self.isSupportedAudioFileName(url.lastPathComponent) else {
-            print("❌ Not a format Cosmos can index: \(url.lastPathComponent)")
+            print("❌ Not a format Ye Player can index: \(url.lastPathComponent)")
             return
         }
 
-        guard let sharedContainer = FileManager.default.containerURL(forSecurityApplicationGroupIdentifier: "group.dev.clq.Cosmos-Music-Player") else {
+        guard let sharedContainer = FileManager.default.containerURL(forSecurityApplicationGroupIdentifier: "group.app.yeplayer.ios") else {
             print("❌ Failed to get shared container URL")
             return
         }
@@ -430,7 +430,7 @@ class ShareViewController: SLComposeServiceViewController {
             message: String(
                 format: NSLocalizedString(
                     "share_nothing_imported_message",
-                    value: "Cosmos did not find a supported audio file to import. Supported formats: %@.",
+                    value: "Ye Player did not find a supported audio file to import. Supported formats: %@.",
                     comment: "Body of the nothing-imported share alert"
                 ),
                 formats
@@ -447,7 +447,7 @@ class ShareViewController: SLComposeServiceViewController {
     }
     
     private func openMainApp() {
-        guard let url = URL(string: "cosmos-music://refresh") else {
+        guard let url = URL(string: "yeplayer://refresh") else {
             print("❌ Failed to create URL for main app")
             return
         }

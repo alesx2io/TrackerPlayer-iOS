@@ -35,10 +35,7 @@ struct ContentView: View {
                 showPlaylistManagement: $showPlaylistManagement,
                 showSettings: $showSettings
             ))
-            // Not before the tutorial is done: a first launch has enough to read.
-            .modifier(SupportPromptModifier(
-                isReady: appCoordinator.isInitialized && !showTutorial && !TutorialViewModel.shouldShowTutorial()
-            ))
+            // Ye Player: niente richiesta di donazioni dell'app originale.
     }
 
     private var mainContent: some View {

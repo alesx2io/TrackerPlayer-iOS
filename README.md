@@ -206,7 +206,7 @@ CREATE TABLE playlist_item (
 
 4. **Configure iCloud**
    - Ensure your Apple Developer Account has iCloud capabilities
-   - The app uses container: `iCloud.dev.clq.Cosmos-Music-Player`
+   - The app uses container: `iCloud.app.yeplayer.ios`
    - Update the bundle identifier in project settings if needed
 
 5. **Build and Run**

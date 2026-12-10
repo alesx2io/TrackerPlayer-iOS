@@ -6,7 +6,7 @@
 //  - SiriKit vocabulary (playlist + mix titles, artist names) so the speech
 //    recognizer hears "Shiro Sagisu" and "Redécouvrir 2019";
 //  - the mix index the Siri extension reads (it cannot see MixStore, which
-//    lives in the app's own container) for "joue <mix> dans Cosmos";
+//    lives in the app's own container) for "joue <mix> dans Ye Player";
 //  - App Shortcut parameter values (mixes, playlists, artists) via
 //    updateAppShortcutParameters().
 //
@@ -32,7 +32,7 @@ final class SiriLibraryDonations {
 
     nonisolated static var mixIndexURL: URL? {
         FileManager.default
-            .containerURL(forSecurityApplicationGroupIdentifier: "group.dev.clq.Cosmos-Music-Player")?
+            .containerURL(forSecurityApplicationGroupIdentifier: "group.app.yeplayer.ios")?
             .appendingPathComponent("Library/siri-mixes.json")
     }
 
@@ -76,6 +76,7 @@ final class SiriLibraryDonations {
     private var indexingObserver: AnyCancellable?
 
     private func refresh() async {
+        guard SiriEntitlement.available else { return }
         // Subscribed here rather than in activate(), so a launch never
         // creates LibraryIndexer earlier than the app itself would.
         if indexingObserver == nil {
@@ -139,4 +140,22 @@ final class SiriLibraryDonations {
             try? data.write(to: url, options: .atomic)
         }
     }
+}
+
+/// Ye Player: le API SiriKit (vocabolario, permesso Siri) lanciano un'eccezione Objective-C, che
+/// chiude l'app, se la firma non ha il permesso `com.apple.developer.siri`. Succede con le
+/// installazioni ri-firmate con un account gratuito. Si legge il profilo incluso nell'app e, se il
+/// permesso manca (o il profilo non c'è), le funzioni Siri vengono saltate.
+enum SiriEntitlement {
+    static let available: Bool = {
+        guard let url = Bundle.main.url(forResource: "embedded", withExtension: "mobileprovision"),
+              let data = try? Data(contentsOf: url),
+              let text = String(data: data, encoding: .isoLatin1),
+              let start = text.range(of: "<?xml"),
+              let end = text.range(of: "</plist>", range: start.upperBound..<text.endIndex),
+              let plistData = String(text[start.lowerBound..<end.upperBound]).data(using: .isoLatin1),
+              let plist = try? PropertyListSerialization.propertyList(from: plistData, format: nil) as? [String: Any],
+              let entitlements = plist["Entitlements"] as? [String: Any] else { return false }
+        return (entitlements["com.apple.developer.siri"] as? Bool) == true
+    }()
 }

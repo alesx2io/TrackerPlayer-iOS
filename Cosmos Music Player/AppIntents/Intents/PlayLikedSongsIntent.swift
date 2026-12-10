@@ -2,7 +2,7 @@
 //  PlayLikedSongsIntent.swift
 //  Cosmos Music Player
 //
-//  "Play my liked songs in Cosmos". SiriKit hears "my favourites" as a bare
+//  "Play my liked songs in Ye Player". SiriKit hears "my favourites" as a bare
 //  "my music" with no name, which played the whole library; a phrase of the
 //  app's own is the reliable way to reach Liked Songs.
 //
@@ -44,7 +44,7 @@ enum PlayLikedSongsError: Error, CustomLocalizedStringResourceConvertible {
     var localizedStringResource: LocalizedStringResource {
         switch self {
         case .noLikedSongs:
-            return "You haven't liked any songs in Cosmos yet."
+            return "You haven't liked any songs in Ye Player yet."
         }
     }
 }

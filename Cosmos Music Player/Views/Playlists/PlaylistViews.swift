@@ -635,7 +635,7 @@ struct PlaylistCardView: View {
 
         // Load image from shared container
         guard let containerURL = FileManager.default.containerURL(
-            forSecurityApplicationGroupIdentifier: "group.dev.clq.Cosmos-Music-Player"
+            forSecurityApplicationGroupIdentifier: "group.app.yeplayer.ios"
         ) else { return }
 
         let fileURL = containerURL.appendingPathComponent(customPath)
@@ -653,7 +653,7 @@ struct PlaylistCardView: View {
 
         // Get shared container
         guard let containerURL = FileManager.default.containerURL(
-            forSecurityApplicationGroupIdentifier: "group.dev.clq.Cosmos-Music-Player"
+            forSecurityApplicationGroupIdentifier: "group.app.yeplayer.ios"
         ) else {
             print("❌ Failed to get shared container URL")
             return
@@ -758,7 +758,9 @@ struct PlaylistDetailScreen: View {
     }
 
     private var sortedTracks: [Track] {
-        sorted(searchIndex.filter(playableTracks, query: search.text))
+        // Ye Player: anche i filtri del tracker (scaricati, sezioni, tipo, qualità).
+        let found = searchIndex.filter(playableTracks, query: search.text)
+        return sorted(search.yeFilter.isActive ? found.filter(search.yeFilter.matches) : found)
     }
 
     /// The same playlist in the same order, with the search not applied.
@@ -989,10 +991,10 @@ struct PlaylistDetailScreen: View {
         .navigationTitle(playlist.title)
         .navigationBarTitleDisplayMode(.inline)
         .toolbarTitleDisplayMode(.inline)
-        .librarySearchField(search, prompt: Localized.searchSongs)
+        .yeFolderSearchField(.playlist, search, prompt: Localized.searchSongs)
         .toolbar {
             ToolbarItemGroup(placement: .topBarTrailing) {
-                LibrarySearchButton(state: search)
+                YeFolderSearchButton(place: .playlist, state: search)
                 // A mix grown from the whole playlist: mostly songs beyond it.
                 if !isEditMode, let playlistId = playlist.id {
                     Button {
@@ -1216,7 +1218,7 @@ struct PlaylistDetailScreen: View {
 
         // Load image from shared container
         guard let containerURL = FileManager.default.containerURL(
-            forSecurityApplicationGroupIdentifier: "group.dev.clq.Cosmos-Music-Player"
+            forSecurityApplicationGroupIdentifier: "group.app.yeplayer.ios"
         ) else {
             print("❌ Failed to get shared container URL")
             return
@@ -1236,7 +1238,7 @@ struct PlaylistDetailScreen: View {
 
         // Get shared container
         guard let containerURL = FileManager.default.containerURL(
-            forSecurityApplicationGroupIdentifier: "group.dev.clq.Cosmos-Music-Player"
+            forSecurityApplicationGroupIdentifier: "group.app.yeplayer.ios"
         ) else {
             print("❌ Failed to get shared container URL")
             return
@@ -1290,7 +1292,7 @@ struct PlaylistDetailScreen: View {
             if let customPath = playlist.customCoverImagePath,
                !customPath.isEmpty,
                let containerURL = FileManager.default.containerURL(
-                forSecurityApplicationGroupIdentifier: "group.dev.clq.Cosmos-Music-Player"
+                forSecurityApplicationGroupIdentifier: "group.app.yeplayer.ios"
                ) {
                 let fileURL = containerURL.appendingPathComponent(customPath)
                 try? FileManager.default.removeItem(at: fileURL)
@@ -1369,236 +1371,10 @@ struct PlaylistListView: View {
 
 struct PlaylistSelectionView: View {
     let track: Track
-    @Environment(\.dismiss) private var dismiss
-    @EnvironmentObject private var appCoordinator: AppCoordinator
-    @State private var playlists: [Playlist] = []
-    @State private var showCreatePlaylist = false
-    @State private var newPlaylistName = ""
-    @State private var showDeleteConfirmation = false
-    @State private var playlistToDelete: Playlist?
-    @State private var settings = DeleteSettings.load()
 
-    var sortedPlaylists: [Playlist] {
-        // Sort playlists: first those where song is NOT in playlist (sorted by most recent played),
-        // then those where song IS in playlist (also sorted by most recent played)
-        return playlists.sorted { playlist1, playlist2 in
-            let isInPlaylist1 = (try? appCoordinator.isTrackInPlaylist(playlistId: playlist1.id ?? 0, trackStableId: track.stableId)) ?? false
-            let isInPlaylist2 = (try? appCoordinator.isTrackInPlaylist(playlistId: playlist2.id ?? 0, trackStableId: track.stableId)) ?? false
-
-            // If one is not in playlist and the other is, prioritize the one not in playlist
-            if !isInPlaylist1 && isInPlaylist2 {
-                return true
-            } else if isInPlaylist1 && !isInPlaylist2 {
-                return false
-            } else {
-                // Both are in same category, sort by most recent played (lastPlayedAt desc, then by title)
-                if playlist1.lastPlayedAt != playlist2.lastPlayedAt {
-                    return playlist1.lastPlayedAt > playlist2.lastPlayedAt
-                } else {
-                    return playlist1.title.localizedCaseInsensitiveCompare(playlist2.title) == .orderedAscending
-                }
-            }
-        }
-    }
-
+    // Ye Player: stesso foglio di vetro di "Aggiungi a playlist" usato nel resto dell'app.
     var body: some View {
-        NavigationStack {
-            VStack(spacing: 20) {
-                VStack(spacing: 8) {
-                    Text(Localized.addToPlaylist)
-                        .font(.title2)
-                        .fontWeight(.semibold)
-
-                    Text(track.title)
-                        .font(.subheadline)
-                        .foregroundColor(.secondary)
-                }
-
-                if playlists.isEmpty {
-                    VStack(spacing: 16) {
-                        Image(systemName: "music.note.list")
-                            .font(.system(size: 40))
-                            .foregroundColor(.secondary)
-
-                        Text(Localized.noPlaylistsYet)
-                            .font(.headline)
-
-                        Text(Localized.createFirstPlaylist)
-                            .font(.subheadline)
-                            .foregroundColor(.secondary)
-                    }
-                    .frame(maxWidth: .infinity, maxHeight: .infinity)
-                } else {
-                    List {
-                        ForEach(sortedPlaylists, id: \.id) { playlist in
-                            let isInPlaylist = (try? appCoordinator.isTrackInPlaylist(playlistId: playlist.id ?? 0, trackStableId:
-                                                                                        track.stableId)) ?? false
-
-                            HStack(spacing: 8) {
-                                // Main clickable area for add/remove
-                                HStack {
-                                    Image(systemName: "music.note.list")
-                                        .foregroundColor(settings.backgroundColorChoice.color)
-
-                                    Text(playlist.title)
-                                        .foregroundColor(.primary)
-
-                                    Spacer()
-
-                                    // Status indicator (not clickable, just visual feedback)
-                                    if isInPlaylist {
-                                        Image(systemName: "checkmark.circle.fill")
-                                            .foregroundColor(.green)
-                                    } else {
-                                        Image(systemName: "plus.circle")
-                                            .foregroundColor(settings.backgroundColorChoice.color)
-                                    }
-                                }
-                                .contentShape(Rectangle())
-                                .onTapGesture {
-                                    if isInPlaylist {
-                                        removeFromPlaylist(playlist)
-                                    } else {
-                                        addToPlaylist(playlist)
-                                    }
-                                }
-
-                                // Separator line
-                                Divider()
-                                    .frame(height: 30)
-
-                                // Delete button - clearly separated
-                                Button(action: {
-                                    playlistToDelete = playlist
-                                    showDeleteConfirmation = true
-                                }) {
-                                    Image(systemName: "trash")
-                                        .foregroundColor(.red)
-                                        .frame(width: 32, height: 32)
-                                        .background(Color.red.opacity(0.1))
-                                        .cornerRadius(8)
-                                }
-                                .buttonStyle(PlainButtonStyle())
-                            }
-                            .padding(.vertical, 4)
-                        }
-                    }
-                }
-
-                Button(Localized.createNewPlaylist) {
-                    showCreatePlaylist = true
-                }
-                .buttonStyle(.borderedProminent)
-                .padding()
-            }
-            .padding()
-            .navigationBarTitleDisplayMode(.inline)
-            .toolbar {
-                ToolbarItem(placement: .topBarTrailing) {
-                    Button(Localized.cancel) {
-                        dismiss()
-                    }
-                }
-            }
-        }
-        .alert(Localized.createPlaylist, isPresented: $showCreatePlaylist) {
-            TextField(Localized.playlistNamePlaceholder, text: $newPlaylistName)
-            Button(Localized.create) {
-                createPlaylist()
-            }
-            .disabled(newPlaylistName.isEmpty)
-            Button(Localized.cancel, role: .cancel) { }
-        } message: {
-            Text(Localized.enterPlaylistName)
-        }
-        .alert(Localized.deletePlaylist, isPresented: $showDeleteConfirmation) {
-            Button(Localized.delete, role: .destructive) {
-                deletePlaylistInSelection()
-            }
-            Button(Localized.cancel, role: .cancel) { }
-        } message: {
-            if let playlist = playlistToDelete {
-                Text(Localized.deletePlaylistConfirmation(playlist.title))
-            }
-        }
-        .onAppear {
-            loadPlaylists()
-        }
-    }
-
-    private func loadPlaylists() {
-        do {
-            playlists = try DatabaseManager.shared.getAllPlaylists()
-        } catch {
-            print("Failed to load playlists: \(error)")
-        }
-    }
-
-    private func createPlaylist() {
-        let title = newPlaylistName.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard !title.isEmpty else { return }
-
-        do {
-            // Same name as an existing playlist (any case): add to that one
-            // rather than making a second of the same name.
-            let playlist: Playlist
-            if let existing = try DatabaseManager.shared.playlist(matchingTitle: title) {
-                playlist = existing
-            } else {
-                playlist = try appCoordinator.createPlaylist(title: title)
-                playlists.append(playlist)
-            }
-            newPlaylistName = ""
-
-            // Automatically add the track to the new playlist
-            guard let playlistId = playlist.id else {
-                print("Error: Created playlist has no ID")
-                return
-            }
-            try appCoordinator.addToPlaylist(playlistId: playlistId, trackStableId: track.stableId)
-            dismiss()
-        } catch {
-            print("Failed to create playlist: \(error)")
-        }
-    }
-
-    private func addToPlaylist(_ playlist: Playlist) {
-        do {
-            guard let playlistId = playlist.id else {
-                print("Error: Playlist has no ID")
-                return
-            }
-            try appCoordinator.addToPlaylist(playlistId: playlistId, trackStableId: track.stableId)
-            dismiss()
-        } catch {
-            print("Failed to add to playlist: \(error)")
-        }
-    }
-
-    private func removeFromPlaylist(_ playlist: Playlist) {
-        do {
-            guard let playlistId = playlist.id else {
-                print("Error: Playlist has no ID")
-                return
-            }
-            try appCoordinator.removeFromPlaylist(playlistId: playlistId, trackStableId: track.stableId)
-            dismiss()
-        } catch {
-            print("Failed to remove from playlist: \(error)")
-        }
-    }
-
-    private func deletePlaylistInSelection() {
-        guard let playlist = playlistToDelete,
-              let playlistId = playlist.id else { return }
-
-        do {
-            try appCoordinator.deletePlaylist(playlistId: playlistId)
-            playlists.removeAll { $0.id == playlistId }
-            playlistToDelete = nil
-        } catch {
-            print("Failed to delete playlist: \(error)")
-        }
+        BulkPlaylistSelectionView(trackIds: [track.stableId], onComplete: {})
     }
 }
 

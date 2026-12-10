@@ -9,8 +9,8 @@
 //
 //  Unlike the other suites these write to the real library, so each one
 //  works only with things it made itself - test playlists named
-//  "Cosmos Self-Test M3U <token>", copies of songs whose names start with
-//  "zz Cosmos Self-Test" - and removes them again at the end, whatever
+//  "Ye Player Self-Test M3U <token>", copies of songs whose names start with
+//  "zz Ye Player Self-Test" - and removes them again at the end, whatever
 //  happened in between. The user's own songs are only ever read (copied).
 //
 //  `files` runs all three, interleaved so the linked folder's 15-minute
@@ -228,7 +228,7 @@ extension SelfTests {
         let fileManager = FileManager.default
         let folder = fileManager.temporaryDirectory.appendingPathComponent("selftest-m3u-\(tag)", isDirectory: true)
         try? fileManager.createDirectory(at: folder, withIntermediateDirectories: true)
-        let name = "Cosmos Self-Test M3U \(tag)"
+        let name = "Ye Player Self-Test M3U \(tag)"
         let m3u8URL = folder.appendingPathComponent("\(name).m3u8")
         var lines = ["#EXTM3U", "#PLAYLIST:\(name)"]
         for entry in cases { lines += entry.lines }
@@ -360,8 +360,8 @@ extension SelfTests {
         let tag = token()
         let ext = URL(fileURLWithPath: source.path).pathExtension
         // At the folder's top level: a subfolder would get a folder playlist.
-        let firstName = "zz Cosmos Self-Test \(tag).\(ext)"
-        let renamedName = "zz Cosmos Self-Test \(tag) renamed.\(ext)"
+        let firstName = "zz Ye Player Self-Test \(tag).\(ext)"
+        let renamedName = "zz Ye Player Self-Test \(tag) renamed.\(ext)"
         let firstURL = music.appendingPathComponent(firstName)
         let renamedURL = music.appendingPathComponent(renamedName)
         let made = [firstURL, renamedURL]
@@ -477,13 +477,13 @@ extension SelfTests {
         }
         let tag = token()
         let base = fileManager.temporaryDirectory.appendingPathComponent("selftest-linked-\(tag)", isDirectory: true)
-        let folderURL = base.appendingPathComponent("Cosmos Self-Test Linked \(tag)", isDirectory: true)
+        let folderURL = base.appendingPathComponent("Ye Player Self-Test Linked \(tag)", isDirectory: true)
         let backupURL = base.appendingPathComponent("unplugged", isDirectory: true)
         var run = LinkedFolderRun(folder: nil, folderURL: folderURL, backupURL: backupURL, deletedName: nil, deletedAt: nil, otherNames: [])
         do {
             try fileManager.createDirectory(at: folderURL, withIntermediateDirectories: true)
             for (index, source) in sources.enumerated() {
-                let name = "zz Cosmos Self-Test \(tag) \(index + 1).\(URL(fileURLWithPath: source.path).pathExtension)"
+                let name = "zz Ye Player Self-Test \(tag) \(index + 1).\(URL(fileURLWithPath: source.path).pathExtension)"
                 try copySong(source, to: folderURL.appendingPathComponent(name), coordinated: false)
                 run.otherNames.append(name)
             }

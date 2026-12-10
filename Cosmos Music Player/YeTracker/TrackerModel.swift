@@ -1,0 +1,99 @@
+import SwiftUI
+
+/// Stato della scheda Tracker: sezione scelta, ere caricate, brano in preparazione.
+@MainActor
+@Observable
+final class TrackerModel {
+    static let shared = TrackerModel()
+
+    enum Load { case loading, ready([YeEra], YeTab), failed(String) }
+
+    var selected = "main"
+    var loads: [String: Load] = [:]
+    var counts: [String: Int] = [:]
+    var lastUpdated: String?
+    /// File audio in preparazione (download in corso prima della riproduzione).
+    var preparing: String?
+    var errorMessage: String?
+    /// Brano del tracker già trovato per un brano della libreria (la ricerca scorre migliaia di brani).
+    @ObservationIgnored var infoCache: [String: (YeTrack, YeEra, YeTab, String)] = [:]
+
+    private init() {}
+
+    func start() {
+        load(selected)
+        Task {
+            if let m = try? await YeTrackerRepository.shared.manifest() {
+                counts = (m.tabs ?? [:]).compactMapValues(\.count)
+                lastUpdated = m.lastUpdated
+            }
+        }
+    }
+
+    func select(_ key: String) {
+        selected = key
+        if yeSection(for: key).kind == .tracks { load(key) }
+    }
+
+    func load(_ key: String, force: Bool = false) {
+        if !force, let current = loads[key], case .ready = current { return }
+        if loads[key] == nil { loads[key] = .loading }
+        Task {
+            do {
+                let repo = YeTrackerRepository.shared
+                let tab = force ? try await repo.refresh(key) : try await repo.tab(key) { fresh in
+                    Task { @MainActor in
+                        let eras = await repo.eras(for: key, tab: fresh)
+                        TrackerModel.shared.loads[key] = .ready(eras, fresh)
+                    }
+                }
+                let eras = await repo.eras(for: key, tab: tab)
+                loads[key] = .ready(eras, tab)
+            } catch {
+                if case .ready = loads[key] { return }
+                loads[key] = .failed(error.localizedDescription)
+            }
+        }
+    }
+
+    /// Riproduce `start` mettendo in coda tutti i brani riproducibili di `tracks` (di un'era).
+    func play(_ tracks: [YeTrack], era: YeEra, tab: YeTab, start: YeTrack? = nil, shuffle: Bool = false) {
+        play(tracks.map { ($0, era) }, tab: tab, start: start, shuffle: shuffle)
+    }
+
+    /// Come sopra, ma con brani di ere diverse (vista Elenco: tutta la sezione in coda).
+    func play(_ pairs: [(YeTrack, YeEra)], tab: YeTab, start: YeTrack? = nil, shuffle: Bool = false) {
+        let section = yeSection(for: selected).label
+        var items: [YeTrackerLibrary.Item] = pairs.compactMap { track, era in
+            guard let file = track.audioFiles(tab.fileMap).first else { return nil }
+            return .init(track: track, era: era, file: file, section: section)
+        }
+        guard !items.isEmpty else { return }
+        if shuffle { items.shuffle() }
+        let startIndex = start.flatMap { s in items.firstIndex { $0.track == s } } ?? 0
+        preparing = items[startIndex].file.id
+        let queueItems = items
+        Task {
+            defer { preparing = nil }
+            do {
+                let library = try await Task.detached(priority: .userInitiated) {
+                    try await YeTrackerLibrary.tracks(for: queueItems)
+                }.value
+                guard library.indices.contains(startIndex) else { return }
+                await AppCoordinator.shared.playTrack(library[startIndex], queue: library)
+            } catch {
+                errorMessage = "Riproduzione non riuscita: \(error.localizedDescription)"
+            }
+        }
+    }
+}
+
+extension Color {
+    /// "#d7d2cf" -> Color
+    init?(yeHex: String?) {
+        guard var hex = yeHex?.trimmingCharacters(in: .whitespaces), hex.hasPrefix("#") else { return nil }
+        hex.removeFirst()
+        guard hex.count == 6, let v = UInt64(hex, radix: 16) else { return nil }
+        self.init(red: Double((v >> 16) & 0xFF) / 255, green: Double((v >> 8) & 0xFF) / 255, blue: Double(v & 0xFF) / 255)
+    }
+}

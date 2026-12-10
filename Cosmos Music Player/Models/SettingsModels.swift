@@ -19,6 +19,13 @@ enum BackgroundColor: String, CaseIterable, Codable {
     case pink = "e91e63"
     case teal = "1abc9c"
     case purple = "9b59b6"
+    // Ye Player: altri colori classici.
+    case yellow = "f5c518"
+    case indigo = "5856d6"
+    case mint = "00c7be"
+    case cyan = "32ade6"
+    case brown = "a2845e"
+    case graphite = "8e8e93"
     
     var name: String {
         switch self {
@@ -30,6 +37,12 @@ enum BackgroundColor: String, CaseIterable, Codable {
         case .pink: return "Pink"
         case .teal: return "Teal"
         case .purple: return "Purple"
+        case .yellow: return "Yellow"
+        case .indigo: return "Indigo"
+        case .mint: return "Mint"
+        case .cyan: return "Cyan"
+        case .brown: return "Brown"
+        case .graphite: return "Graphite"
         }
     }
     

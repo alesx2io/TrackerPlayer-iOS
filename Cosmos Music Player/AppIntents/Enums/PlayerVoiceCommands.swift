@@ -3,7 +3,7 @@
 //  Cosmos Music Player
 //
 //  App enums whose values appear inside App Shortcut phrases:
-//  "<command> dans Cosmos" and "minuterie de <durée> dans Cosmos". Siri
+//  "<command> dans Ye Player" and "minuterie de <durée> dans Ye Player". Siri
 //  matches the spoken words against each case's title and synonyms, which
 //  are localized in Localizable.strings (EN/FR/RU).
 //
@@ -26,7 +26,7 @@ enum PlayerVoiceCommand: String, AppEnum {
     case cancelSleepTimer
 
     static let typeDisplayRepresentation = TypeDisplayRepresentation(
-        name: LocalizedStringResource("Player Command", comment: "Type name of the Cosmos player command enum.")
+        name: LocalizedStringResource("Player Command", comment: "Type name of the Ye Player player command enum.")
     )
 
     static let caseDisplayRepresentations: [PlayerVoiceCommand: DisplayRepresentation] = [
@@ -138,7 +138,7 @@ enum CosmosScreen: String, AppEnum {
     case nowPlaying
 
     static let typeDisplayRepresentation = TypeDisplayRepresentation(
-        name: LocalizedStringResource("Screen", comment: "Type name of the Cosmos screen enum.")
+        name: LocalizedStringResource("Screen", comment: "Type name of the Ye Player screen enum.")
     )
 
     static let caseDisplayRepresentations: [CosmosScreen: DisplayRepresentation] = [

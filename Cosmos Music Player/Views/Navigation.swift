@@ -32,6 +32,7 @@ enum LibraryRoute: Hashable {
 /// list the library's sections as sidebar tabs of their own, and the user
 /// wanted their Library to work like the phone's instead.
 enum AppTab: Hashable {
+    case tracker
     case home
     case library
     // Not tabs any more: selecting one opens its page in the Library tab
@@ -43,6 +44,8 @@ enum AppTab: Hashable {
     case albums
     case folders
     case search
+    /// Ye Player: le Impostazioni come scheda (facoltativa).
+    case settings
 
     /// The Library tab's page for one of the library's sections.
     var libraryRoute: LibraryRoute? {
@@ -53,7 +56,7 @@ enum AppTab: Hashable {
         case .artists: return .artists
         case .albums: return .albums
         case .folders: return .folders
-        case .home, .library, .search: return nil
+        case .tracker, .home, .library, .search, .settings: return nil
         }
     }
 }
@@ -71,7 +74,7 @@ enum AppTab: Hashable {
 final class AppRouter: ObservableObject {
     static let shared = AppRouter()
 
-    @Published var selectedTab: AppTab = .home {
+    @Published var selectedTab: AppTab = .tracker {
         didSet {
             // A library section is a page of the Library tab, not a tab:
             // anything still asking for one as a tab opens it there.
@@ -171,6 +174,7 @@ private struct LibraryRouteView: View {
     var body: some View {
         destination
             .hidesSystemTabBar()
+            .yeTopBar()
             .onAppear {
                 // Opening an album, playlist, artist or mix puts it on Home's
                 // Start Listening, to come back to.
@@ -325,6 +329,22 @@ struct RootTabView: View {
     @State private var chromeHeight: CGFloat = 0
     @State private var wideMiniPlayerHeight: CGFloat = 0
 
+    // Ye Player: stile delle barre e schede personalizzabili.
+    @AppStorage(YePrefs.chromeStyle) private var chromeRaw = ""
+    @AppStorage(YePrefs.hiddenTabs) private var hiddenTabsRaw = ""
+    @AppStorage(YePrefs.tabLabels) private var tabLabels = true
+    @AppStorage(YePrefs.searchPlacement) private var searchRaw = YeSearchPlacement.tab.rawValue
+    @AppStorage(YePrefs.settingsTab) private var settingsTab = false
+    @AppStorage(YePrefs.tabBarMinimize) private var minimizeTabBar = true
+    @State private var videoSession = YeVideoSession.shared
+
+    private var chrome: YeChromeStyle { .resolve(chromeRaw) }
+    private var tabPrefs: YeTabPrefs {
+        YeTabPrefs(hiddenRaw: hiddenTabsRaw, showLabels: tabLabels, searchRaw: searchRaw, settingsTab: settingsTab)
+    }
+    /// Sul telefono con lo stile Apple Music la barra è quella di sistema.
+    private var usesNativeBar: Bool { isCompact && chrome == .native }
+
     /// A phone, or a narrow iPad window: Cosmos draws its own solid tab bar
     /// and mini player. Wider than that, the system sidebar takes over.
     private var isCompact: Bool { horizontalSizeClass == .compact }
@@ -334,6 +354,7 @@ struct RootTabView: View {
     /// safe-area inset does not reach past the navigation stack either - on
     /// iPhone Duo's inner screen the last rows stayed under it.
     private var bottomScrollRoom: CGFloat {
+        if usesNativeBar { return 0 }
         if isCompact { return chromeHeight + Design.Spacing.m }
         return presence.hasTrack ? wideMiniPlayerHeight : 0
     }
@@ -349,10 +370,23 @@ struct RootTabView: View {
             // scroll room below (see `stack`), so the last rows can always be
             // scrolled clear of them.
             .overlay(alignment: .bottom) {
-                if isCompact {
+                if isCompact && !usesNativeBar {
                     compactBottomChrome
                         .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { chromeHeight = $0 }
                 }
+            }
+            .modifier(YeSystemTabBarModifier(enabled: usesNativeBar, hasTrack: presence.hasTrack || videoSession.isActive,
+                                             minimize: minimizeTabBar, namespace: playerTransition))
+            .onChange(of: tabPrefs) { _, prefs in
+                // Se la scheda aperta viene nascosta si torna al Tracker.
+                let current: YeTabItem? = switch router.selectedTab {
+                case .home: .home
+                case .library: .library
+                case .search: .search
+                case .settings: .settings
+                default: nil
+                }
+                if let current, !prefs.shows(current) { router.selectedTab = .tracker }
             }
             .tabViewSidebarHeader {
                 SidebarHeader()
@@ -364,6 +398,8 @@ struct RootTabView: View {
             .tint(theme.accent)
             .fullScreenCover(isPresented: $router.isPlayerPresented) {
                 PlayerView()
+                    // Sotto il player trascinato si vede l'app, non uno sfondo nero.
+                    .presentationBackground(.clear)
                     .environmentObject(AppCoordinator.shared)
                     .tint(theme.accent)
                     .accentColor(theme.accent)
@@ -410,54 +446,122 @@ struct RootTabView: View {
     /// tab bar. Both opaque - no glass - so nothing shows through them.
     private var compactBottomChrome: some View {
         VStack(spacing: 0) {
+            // Ye Player: i contenuti che scorrono sotto la barra sfumano nello sfondo, così
+            // barra e mini player restano leggibili anche con il vetro trasparente.
+            if videoSession.isActive {
+                YeVideoMiniBar()
+                    .yeGlassBackground(cornerRadius: 20)
+                    .padding(.horizontal, Design.Spacing.m)
+                    .padding(.bottom, Design.Spacing.s)
+                    .transition(.move(edge: .bottom).combined(with: .opacity))
+            } else
             if presence.hasTrack {
                 MiniPlayerView(transitionNamespace: playerTransition)
                     .padding(.bottom, Design.Spacing.s)
                     .transition(.move(edge: .bottom).combined(with: .opacity))
             }
-            CosmosTabBar(selection: $router.selectedTab)
+            CosmosTabBar(selection: $router.selectedTab, prefs: tabPrefs, style: chrome)
+        }
+        .background(alignment: .bottom) {
+            if chrome == .glass {
+                LinearGradient(stops: [
+                    .init(color: Color(.systemBackground).opacity(0), location: 0),
+                    .init(color: Color(.systemBackground).opacity(0.55), location: 0.45),
+                    .init(color: Color(.systemBackground).opacity(0.8), location: 1),
+                ], startPoint: .top, endPoint: .bottom)
+                .padding(.top, -24)
+                .ignoresSafeArea()
+                .allowsHitTesting(false)
+            }
         }
     }
 
     private var tabs: some View {
         TabView(selection: $router.selectedTab) {
-            Tab(Localized.home, systemImage: "house", value: AppTab.home) {
-                stack(for: .home) {
-                    HomeView(tracks: tracks, showSettings: $showSettings, onManualSync: onManualSync)
+            // Ye Player: il tracker è la scheda principale.
+            Tab(value: AppTab.tracker) {
+                stack(for: .tracker) {
+                    TrackerView(showSettings: $showSettings, showsSettingsButton: !tabPrefs.shows(.settings))
                 }
+            } label: { tabLabel(.tracker) }
+            .customizationID("yeplayer.tab.tracker")
+
+            if tabPrefs.shows(.home) {
+                Tab(value: AppTab.home) {
+                    stack(for: .home) {
+                        HomeView(tracks: tracks, showSettings: $showSettings, onManualSync: onManualSync)
+                    }
+                } label: { tabLabel(.home) }
+                .customizationID("cosmos.tab.home")
             }
-            .customizationID("cosmos.tab.home")
 
             // Songs, liked songs, folders, playlists, albums and artists, on
             // every device - in the sidebar too, as on the phone.
-            Tab(Localized.libraryTab, systemImage: "square.stack.fill", value: AppTab.library) {
-                stack(for: .library) {
-                    LibraryView(
-                        tracks: tracks,
-                        showSettings: $showSettings,
-                        onRefresh: onRefresh,
-                        onManualSync: onManualSync
-                    )
-                }
+            if tabPrefs.shows(.library) {
+                Tab(value: AppTab.library) {
+                    stack(for: .library) {
+                        LibraryView(
+                            tracks: tracks,
+                            showSettings: $showSettings,
+                            onRefresh: onRefresh,
+                            onManualSync: onManualSync
+                        )
+                    }
+                } label: { tabLabel(.library) }
+                .customizationID("cosmos.tab.library")
             }
-            .customizationID("cosmos.tab.library")
 
-            Tab(value: AppTab.search, role: .search) {
-                stack(for: .search) {
-                    SearchView(allTracks: tracks)
-                }
+            if tabPrefs.shows(.settings) {
+                Tab(value: AppTab.settings) {
+                    SettingsView(isTab: true)
+                        .hidesSystemTabBar()
+                        .contentMargins(.bottom, bottomScrollRoom, for: .scrollContent)
+                } label: { tabLabel(.settings) }
+                .customizationID("yeplayer.tab.settings")
             }
-            .customizationID("cosmos.tab.search")
+
+            if tabPrefs.shows(.search) {
+                Tab(value: AppTab.search, role: .search) {
+                    stack(for: .search) {
+                        SearchView(allTracks: tracks)
+                    }
+                }
+                .customizationID("cosmos.tab.search")
+            }
         }
         .tabViewCustomization($tabCustomization)
+    }
+
+    static func backdropPlace(for tab: AppTab) -> YeBackdropPlace {
+        switch tab {
+        case .tracker: return .tracker
+        case .home: return .home
+        case .search: return .search
+        case .settings: return .settings
+        default: return .library
+        }
+    }
+
+    /// Icona e nome della scheda; solo l'icona se i nomi sono nascosti.
+    @ViewBuilder
+    private func tabLabel(_ item: YeTabItem) -> some View {
+        if tabPrefs.showLabels {
+            Label(item.title, systemImage: item.selectedSymbol)
+        } else {
+            Label(item.title, systemImage: item.selectedSymbol).labelStyle(.iconOnly)
+        }
     }
 
     private func stack<Content: View>(for tab: AppTab, @ViewBuilder content: () -> Content) -> some View {
         NavigationStack(path: router.path(for: tab)) {
             content()
                 .hidesSystemTabBar()
+                .yeTopBar()
+                .yeSearchToolbar(tracks: tracks)
                 .libraryDestinations()
+                .modifier(YeSearchBackdrop(isSearch: tab == .search))
         }
+        .environment(\.yeBackdropPlace, Self.backdropPlace(for: tab))
         // Scroll room under the floating mini player and tab bar. Content
         // margins reach every scroll view inside the stack (safe-area padding
         // did not get past the navigation stack, so the last rows stayed
@@ -493,9 +597,12 @@ extension View {
 
 private struct HidesSystemTabBar: ViewModifier {
     @Environment(\.horizontalSizeClass) private var horizontalSizeClass
+    @AppStorage(YePrefs.chromeStyle) private var chromeRaw = ""
 
     func body(content: Content) -> some View {
-        content.toolbar(horizontalSizeClass == .compact ? .hidden : .automatic, for: .tabBar)
+        // Ye Player: con lo stile Apple Music la barra di sistema resta visibile ovunque.
+        let custom = horizontalSizeClass == .compact && YeChromeStyle.resolve(chromeRaw) != .native
+        content.toolbar(custom ? .hidden : .automatic, for: .tabBar)
     }
 }
 
@@ -503,83 +610,137 @@ private struct HidesSystemTabBar: ViewModifier {
 /// accent colour. Tapping the current tab again returns it to its root.
 struct CosmosTabBar: View {
     @Binding var selection: AppTab
+    var prefs: YeTabPrefs
+    var style: YeChromeStyle
     @ObservedObject private var theme = ThemeStore.shared
     @Namespace private var selectionPill
 
-    private struct Item {
-        let tab: AppTab
-        let title: String
-        let symbol: String
-        let selectedSymbol: String
+    private static func tab(for item: YeTabItem) -> AppTab {
+        switch item {
+        case .tracker: return .tracker
+        case .home: return .home
+        case .library: return .library
+        case .search: return .search
+        case .settings: return .settings
+        }
     }
 
-    private let items = [
-        Item(tab: .home, title: Localized.home, symbol: "house", selectedSymbol: "house.fill"),
-        Item(tab: .library, title: Localized.libraryTab, symbol: "square.stack", selectedSymbol: "square.stack.fill"),
-        Item(tab: .search, title: Localized.search, symbol: "magnifyingglass", selectedSymbol: "magnifyingglass")
-    ]
+    /// Le schede nella capsula; la ricerca sta a parte, in un cerchio a destra (come iOS 26).
+    private var mainItems: [YeTabItem] {
+        [.tracker, .home, .library, .settings].filter { prefs.shows($0) }
+    }
+
+    /// Scheda sotto il dito mentre si trascina sulla barra (la bolla la segue).
+    @State private var hovered: YeTabItem?
+    @State private var barWidth: CGFloat = 1
+
+    private var bubbleSpring: Animation { .spring(response: 0.38, dampingFraction: 0.72) }
 
     var body: some View {
-        HStack(spacing: 0) {
-            ForEach(items, id: \.title) { item in
-                let isSelected = selection == item.tab
-                Button {
-                    if isSelected {
-                        AppRouter.shared.paths[item.tab] = NavigationPath()
-                    } else {
-                        selection = item.tab
-                    }
-                } label: {
-                    VStack(spacing: 2) {
-                        Image(systemName: isSelected ? item.selectedSymbol : item.symbol)
-                            .font(.system(size: 20, weight: isSelected ? .semibold : .regular))
-                            .symbolEffect(.bounce, value: isSelected)
-                            .frame(height: 24)
-                        Text(item.title)
-                            .font(.caption2.weight(.semibold))
-                            .lineLimit(1)
-                    }
-                    .foregroundStyle(isSelected ? theme.accent : Color.secondary)
-                    .frame(maxWidth: .infinity, minHeight: 50)
-                    .background {
-                        // The selected tab sits in a soft pill that slides
-                        // between tabs.
-                        if isSelected {
-                            Capsule()
-                                .fill(theme.accent.opacity(0.14))
-                                .matchedGeometryEffect(id: "selection", in: selectionPill)
+        HStack(spacing: 10) {
+            HStack(spacing: 0) {
+                ForEach(mainItems) { item in itemButton(item) }
+            }
+            .padding(5)
+            .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { barWidth = max($0, 1) }
+            // Come la barra di Apple Music: tenendo premuto e trascinando, la bolla di vetro
+            // segue il dito e si ingrandisce; rilasciando si apre la scheda sotto.
+            .simultaneousGesture(
+                DragGesture(minimumDistance: 6)
+                    .onChanged { value in
+                        let items = mainItems
+                        guard !items.isEmpty else { return }
+                        let index = min(items.count - 1, max(0, Int(value.location.x / (barWidth / CGFloat(items.count)))))
+                        if hovered != items[index] {
+                            UISelectionFeedbackGenerator().selectionChanged()
+                            withAnimation(bubbleSpring) { hovered = items[index] }
                         }
                     }
-                    .contentShape(Capsule())
-                }
-                .buttonStyle(.plain)
-                .accessibilityLabel(item.title)
-                .accessibilityAddTraits(isSelected ? [.isButton, .isSelected] : .isButton)
-                // As the system tab bar does: the labels stop growing at the
-                // largest standard size - at the accessibility sizes they
-                // were cut to "Biblioth..." and "Recherc..." - and a long
-                // press shows the tab enlarged instead.
-                .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
-                .accessibilityShowsLargeContentViewer()
+                    .onEnded { _ in
+                        if let hovered { selection = Self.tab(for: hovered) }
+                        withAnimation(bubbleSpring) { hovered = nil }
+                    }
+            )
+            .modifier(TabBarGlassBackground(style: style, shape: Capsule()))
+
+            if prefs.shows(.search) {
+                itemButton(.search, compact: true)
+                    .padding(5)
+                    .modifier(TabBarGlassBackground(style: style, shape: Circle()))
             }
-        }
-        .padding(6)
-        // A floating bubble of half glass: a blur with the background colour
-        // laid over it at part strength, so the halo and covers glow through
-        // softly while the labels stay readable.
-        .background {
-            Capsule()
-                .fill(.ultraThinMaterial)
-                .overlay(Capsule().fill(Color(.systemBackground).opacity(0.55)))
-                .overlay(Capsule().strokeBorder(Color.primary.opacity(0.08), lineWidth: 0.5))
-                .shadow(color: .black.opacity(0.18), radius: 16, y: 6)
         }
         // Inset like the mini player above it, so the two line up; sitting
         // a little into the home-indicator area, as the system bar does,
         // rather than floating high above it.
         .padding(.horizontal, Design.Spacing.l)
         .padding(.bottom, -Design.Spacing.s)
-        .animation(.snappy(duration: 0.3), value: selection)
+        .animation(bubbleSpring, value: selection)
+    }
+
+    private func itemButton(_ item: YeTabItem, compact: Bool = false) -> some View {
+        let tab = Self.tab(for: item)
+        let isSelected = selection == tab
+        // La bolla sta sulla scheda sotto il dito, altrimenti su quella aperta.
+        let hasBubble = hovered.map { $0 == item } ?? isSelected
+        let isLifted = hovered == item
+        return Button {
+            if isSelected {
+                AppRouter.shared.paths[tab] = NavigationPath()
+            } else {
+                selection = tab
+            }
+        } label: {
+            VStack(spacing: 2) {
+                Image(systemName: isSelected ? item.selectedSymbol : item.symbol)
+                    .font(.system(size: prefs.showLabels && !compact ? 20 : 22, weight: isSelected ? .semibold : .regular))
+                    .symbolEffect(.bounce, value: isSelected)
+                    .frame(height: 24)
+                if prefs.showLabels && !compact {
+                    Text(item.title)
+                        .font(.caption2.weight(.semibold))
+                        .lineLimit(1)
+                }
+            }
+            .foregroundStyle(hasBubble ? theme.accent : Color.primary.opacity(0.75))
+            .scaleEffect(isLifted ? 1.08 : 1)
+            .frame(maxWidth: compact ? nil : .infinity, minHeight: 50)
+            .frame(width: compact ? 50 : nil)
+            .background {
+                if hasBubble && !compact {
+                    YeTabBubble(style: style, accent: theme.accent, lifted: isLifted)
+                        .matchedGeometryEffect(id: "selection", in: selectionPill)
+                }
+            }
+            .contentShape(Capsule())
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel(item.title)
+        .accessibilityAddTraits(isSelected ? [.isButton, .isSelected] : .isButton)
+        .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
+        .accessibilityShowsLargeContentViewer()
+    }
+}
+
+/// La bolla della scheda selezionata: Liquid Glass che scivola e si deforma tra le schede
+/// (con lo stile in vetro su iOS 26), altrimenti una capsula colorata.
+private struct YeTabBubble: View {
+    var style: YeChromeStyle
+    var accent: Color
+    var lifted: Bool
+
+    var body: some View {
+        Group {
+            if style == .glass, #available(iOS 26.0, *) {
+                Capsule()
+                    .fill(accent.opacity(lifted ? 0.10 : 0.14))
+                    .glassEffect(.regular.tint(accent.opacity(0.12)).interactive(), in: .capsule)
+            } else {
+                Capsule().fill(accent.opacity(0.16))
+            }
+        }
+        // Mentre la si trascina la bolla si gonfia, come una lente.
+        .scaleEffect(x: lifted ? 1.12 : 1, y: lifted ? 1.18 : 1)
+        .shadow(color: .black.opacity(lifted ? 0.18 : 0), radius: 10, y: 4)
     }
 }
 
@@ -660,7 +821,7 @@ private struct DebugWindowWidth: ViewModifier {
 /// Opens a given screen at launch, for checking the design screen by screen
 /// on a simulator without tapping through by hand. Debug builds only.
 ///
-///     simctl launch <device> dev.clq.Cosmos-Music-Player \
+///     simctl launch <device> app.yeplayer.ios \
 ///         -cosmosDebugTab library -cosmosDebugRoute album -cosmosDebugPlay 1
 @MainActor
 enum DebugLaunchRoute {
@@ -791,12 +952,43 @@ private struct SidebarHeader: View {
     var body: some View {
         HStack(spacing: Design.Spacing.m) {
             CosmosLogo(size: 34)
-            Text("Cosmos")
+            Text("Ye Player")
                 .font(.title2.weight(.bold))
             Spacer(minLength: 0)
         }
         .padding(.vertical, Design.Spacing.xs)
         .accessibilityElement(children: .combine)
         .accessibilityAddTraits(.isHeader)
+    }
+}
+
+
+/// Ye Player: sfondo della barra delle schede. Vetro (se attivo per la barra) o pieno.
+private struct TabBarGlassBackground<S: Shape>: ViewModifier {
+    var style: YeChromeStyle
+    var shape: S
+    @AppStorage(YePrefs.glassTabBar) private var glassTabBar = true
+
+    func body(content: Content) -> some View {
+        if style == .glass && glassTabBar {
+            content
+                .modifier(YeGlassSurface(shape: shape, interactive: true))
+                .shadow(color: .black.opacity(0.12), radius: 12, y: 4)
+        } else {
+            content.background {
+                shape
+                    .fill(SurfaceColor.card)
+                    .overlay(shape.stroke(Color(.separator).opacity(0.5), lineWidth: 0.5))
+                    .shadow(color: .black.opacity(0.16), radius: 14, y: 5)
+            }
+        }
+    }
+}
+
+/// La ricerca ha uno sfondo solo se scelto in Aspetto.
+private struct YeSearchBackdrop: ViewModifier {
+    var isSearch: Bool
+    func body(content: Content) -> some View {
+        if isSearch { content.yeOptionalBackdrop(.search) } else { content }
     }
 }

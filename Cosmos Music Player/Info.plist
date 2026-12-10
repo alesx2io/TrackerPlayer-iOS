@@ -4,12 +4,12 @@
 <dict>
 	<key>BGTaskSchedulerPermittedIdentifiers</key>
 	<array>
-		<string>dev.clq.Cosmos-Music-Player.audioAnalysis</string>
+		<string>app.yeplayer.ios.audioAnalysis</string>
 	</array>
 	<key>CFBundleDevelopmentRegion</key>
 	<string>$(DEVELOPMENT_LANGUAGE)</string>
 	<key>CFBundleDisplayName</key>
-	<string>Cosmos</string>
+	<string>Ye Player</string>
 	<key>CFBundleDocumentTypes</key>
 	<array>
 		<dict>
@@ -51,15 +51,20 @@
 	<key>CFBundlePackageType</key>
 	<string>APPL</string>
 	<key>CFBundleShortVersionString</key>
-	<string>1.3.0</string>
+	<string>$(MARKETING_VERSION)</string>
+	<key>LSApplicationQueriesSchemes</key>
+	<array>
+		<string>discord</string>
+	</array>
 	<key>CFBundleURLTypes</key>
 	<array>
 		<dict>
 			<key>CFBundleURLName</key>
-			<string>dev.clq.cosmos-music-player</string>
+			<string>app.yeplayer.ios</string>
 			<key>CFBundleURLSchemes</key>
 			<array>
-				<string>cosmos-music</string>
+				<string>yeplayer</string>
+				<string>yeplayer-auth</string>
 			</array>
 		</dict>
 	</array>
@@ -69,21 +74,15 @@
 	<array>
 		<dict>
 			<key>INAlternativeAppName</key>
-			<string>Cosmos Music Player</string>
+			<string>Ye Player</string>
 			<key>INAlternativeAppNamePronunciationHint</key>
-			<string>cosmos music player</string>
+			<string>yay player</string>
 		</dict>
 		<dict>
 			<key>INAlternativeAppName</key>
-			<string>Cosmos</string>
+			<string>Ye</string>
 			<key>INAlternativeAppNamePronunciationHint</key>
-			<string>cosmos</string>
-		</dict>
-		<dict>
-			<key>INAlternativeAppName</key>
-			<string>Cosmos Musique</string>
-			<key>INAlternativeAppNamePronunciationHint</key>
-			<string>cosmos musique</string>
+			<string>yay</string>
 		</dict>
 	</array>
 	<key>LSRequiresIPhoneOS</key>
@@ -94,12 +93,12 @@
 	<string>Siri can play your music, playlists and mixes, and like the song that is playing.</string>
 	<key>NSUbiquitousContainers</key>
 	<dict>
-		<key>iCloud.dev.clq.Cosmos-Music-Player</key>
+		<key>iCloud.app.yeplayer.ios</key>
 		<dict>
 			<key>NSUbiquitousContainerIsDocumentScopePublic</key>
 			<true/>
 			<key>NSUbiquitousContainerName</key>
-			<string>Cosmos Music Player</string>
+			<string>Ye Player</string>
 			<key>NSUbiquitousContainerSupportedFolderLevels</key>
 			<string>Any</string>
 		</dict>
@@ -143,6 +142,8 @@
 	<key>UISupportedInterfaceOrientations</key>
 	<array>
 		<string>UIInterfaceOrientationPortrait</string>
+		<string>UIInterfaceOrientationLandscapeLeft</string>
+		<string>UIInterfaceOrientationLandscapeRight</string>
 	</array>
 	<key>UISupportedInterfaceOrientations~ipad</key>
 	<array>

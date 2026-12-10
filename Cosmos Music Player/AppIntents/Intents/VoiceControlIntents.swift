@@ -29,15 +29,15 @@ enum VoiceIntentError: Error, CustomLocalizedStringResourceConvertible {
     var localizedStringResource: LocalizedStringResource {
         switch self {
         case .nothingPlaying:
-            "There isn't a song playing in Cosmos right now."
+            "There isn't a song playing in Ye Player right now."
         case .songNotFound(let name):
-            "I couldn't find a song called \(name) in Cosmos."
+            "I couldn't find a song called \(name) in Ye Player."
         case .nothingFound(let name):
-            "I couldn't find \(name) in your Cosmos library."
+            "I couldn't find \(name) in your Ye Player library."
         case .mixesNotReady:
-            "Your mixes aren't ready yet. Open Cosmos once so it can make them."
+            "Your mixes aren't ready yet. Open Ye Player once so it can make them."
         case .emptyLibrary:
-            "There's no music in your Cosmos library yet."
+            "There's no music in your Ye Player library yet."
         case .playbackDidNotStart:
             "Playback failed. Please try again in the app."
         }
@@ -244,7 +244,7 @@ struct PlayerCommandIntent: AudioPlaybackIntent {
 struct SetSleepTimerIntent: AppIntent {
     static let title: LocalizedStringResource = "Set Sleep Timer"
     static let description = IntentDescription(
-        "Stops the music in Cosmos after the time you choose.",
+        "Stops the music in Ye Player after the time you choose.",
         categoryName: "Playback"
     )
     static let supportedModes: IntentModes = .background
@@ -267,7 +267,7 @@ struct SetSleepTimerIntent: AppIntent {
         defer { IntentRuntime.end("SetSleepTimerIntent") }
         SleepTimer.shared.start(minutes: duration.rawValue)
         let minutes = duration.rawValue
-        return .result(dialog: "Cosmos will stop playing in \(minutes) minutes.")
+        return .result(dialog: "Ye Player will stop playing in \(minutes) minutes.")
     }
 }
 
@@ -325,7 +325,7 @@ struct QueueSongIntent: AudioPlaybackIntent {
 struct CreatePlaylistIntent: AppIntent {
     static let title: LocalizedStringResource = "Create Playlist"
     static let description = IntentDescription(
-        "Creates a playlist in Cosmos, optionally starting with the song playing now.",
+        "Creates a playlist in Ye Player, optionally starting with the song playing now.",
         categoryName: "Library"
     )
     static let supportedModes: IntentModes = .background
@@ -439,9 +439,9 @@ struct PlayByNameIntent: AudioPlaybackIntent {
 
 @available(iOS 26.0, *)
 struct OpenCosmosScreenIntent: AppIntent {
-    static let title: LocalizedStringResource = "Open Cosmos Screen"
+    static let title: LocalizedStringResource = "Open Ye Player Screen"
     static let description = IntentDescription(
-        "Opens Cosmos on Home, Library, Search, Liked Songs, Playlists, Artists, Albums, Songs or the player.",
+        "Opens Ye Player on Home, Library, Search, Liked Songs, Playlists, Artists, Albums, Songs or the player.",
         categoryName: "Navigation"
     )
     static let supportedModes: IntentModes = .foreground(.immediate)

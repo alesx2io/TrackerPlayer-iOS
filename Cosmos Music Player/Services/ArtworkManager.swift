@@ -222,6 +222,14 @@ class ArtworkManager: ObservableObject {
             return cachedImage
         }
 
+        // Ye Player: i brani del tracker hanno sempre la copertina dell'album, anche se il file
+        // ne ha una incorporata (es. "Tulsa" in God's Country, tutta bianca).
+        // Se il file della copertina non c'è più (cache svuotata o percorso di una vecchia
+        // installazione) la si riscarica dall'era; solo se non si trova si va avanti come prima.
+        if track.stableId.hasPrefix("yetracker:"), let image = await yeAlbumCover(for: track) {
+            return image
+        }
+
         // 2. Check disk cache (fast)
         if let diskImage = await loadFromDiskCache(stableId: track.stableId) {
             // Store in memory cache for next time
@@ -294,6 +302,33 @@ class ArtworkManager: ObservableObject {
     /// embedded art goes to, so rows, the player, CarPlay, the widget and
     /// Now Playing all get it the same way.
     @discardableResult
+    /// Ye Player: la copertina dell'era di un brano del tracker (dal file salvato o riscaricata).
+    private func yeAlbumCover(for track: Track) async -> UIImage? {
+        var file: URL?
+        if let stored = folderArtworkPath(for: track) {
+            let local = YeTrackerStore.isTrackerCover(stored) ? YeTrackerStore.relocatedCover(stored) : URL(fileURLWithPath: stored)
+            if FileManager.default.fileExists(atPath: local.path) { file = local }
+        }
+        if file == nil, let albumId = track.albumId,
+           let title = try? DatabaseManager.shared.read({ try Album.fetchOne($0, key: albumId)?.title }) {
+            var remote = await YeTrackerRepository.shared.era(named: title)?.coverArt
+            if remote == nil, (try? await YeTrackerRepository.shared.tab("main")) != nil {
+                remote = await YeTrackerRepository.shared.era(named: title)?.coverArt
+            }
+            file = await YeTrackerStore.shared.cover(for: remote)
+        }
+        guard let file else { return nil }
+        let maxPixelSize = Self.maxFullArtworkPixelSize
+        guard let image = await Task.detached(priority: .userInitiated, operation: {
+            Self.downsampledImage(at: file, maxPixelSize: maxPixelSize)
+        }).value else { return nil }
+        knownArtworkless.remove(track.stableId)
+        cacheImage(image, for: track.stableId)
+        await saveToDiskCache(image: image, stableId: track.stableId)
+        notifyArtworkChanged(for: track.stableId)
+        return image
+    }
+
     private func loadFolderArtwork(for track: Track, imagePath: String, requestDownload: Bool) async -> UIImage? {
         // Through localFileURL: an image in a linked folder needs its scope.
         let url = DatabaseManager.localFileURL(forStoredPath: imagePath)

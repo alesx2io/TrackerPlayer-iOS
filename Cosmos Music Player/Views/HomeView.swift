@@ -284,9 +284,13 @@ struct HomeView: View {
     private var startTileSide: CGFloat {
         let available = startShelfWidth
         guard available > 0 else { return 110 }
-        let full = min(available / CGFloat(startColumns), 260)
+        // Ye Player: spazio tra le copertine (prima erano attaccate).
+        let gaps = Self.startGap * CGFloat(startColumns - 1)
+        let full = min((available - gaps) / CGFloat(startColumns), 260)
         return available >= 500 ? full * 0.67 : full
     }
+
+    private static let startGap: CGFloat = 10
 
     private func fitted(minimum: CGFloat, spacing: CGFloat = Design.Spacing.l) -> CGFloat? {
         // The shelf's side margins, whatever the gap between items.
@@ -476,13 +480,14 @@ struct HomeView: View {
             ShelfScrollView {
                 LazyHStack(alignment: .top, spacing: Design.Spacing.l) {
                     ForEach(pages.indices, id: \.self) { index in
-                        LazyHGrid(rows: Array(repeating: GridItem(.fixed(side), spacing: 0), count: rows), spacing: 0) {
+                        LazyHGrid(rows: Array(repeating: GridItem(.fixed(side), spacing: Self.startGap), count: rows), spacing: Self.startGap) {
                             ForEach(pages[index]) { item in
                                 startTile(item)
                                     .frame(width: side, height: side)
+                                    .clipShape(RoundedRectangle(cornerRadius: Design.Radius.thumbnail + 4, style: .continuous))
                             }
                         }
-                        .frame(width: side * CGFloat(columns), alignment: .leading)
+                        .frame(width: side * CGFloat(columns) + Self.startGap * CGFloat(columns - 1), alignment: .leading)
                     }
                 }
                 .scrollTargetLayout()

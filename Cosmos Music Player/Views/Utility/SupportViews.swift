@@ -38,6 +38,8 @@ enum SupportCosmos {
         #if DEBUG
         if UserDefaults.standard.bool(forKey: "cosmosDebugSupportPrompt") { return true }
         #endif
+        // Ye Player: nessuna richiesta di donazioni.
+        if YePlayerConfig.localLibraryDisabled { return false }
         guard isReminderEnabled, !isSupporter else { return false }
         let defaults = UserDefaults.standard
         guard let firstUse = defaults.object(forKey: firstUseKey) as? Date else {

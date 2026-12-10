@@ -10,6 +10,12 @@ import AVFoundation
 import Intents
 
 class AppDelegate: NSObject, UIApplicationDelegate {
+    /// Ye Player: su iPhone l'app resta in verticale; il visualizzatore di foto e video sblocca
+    /// l'orizzontale mentre è aperto (vedi YeOrientation).
+    func application(_ application: UIApplication, supportedInterfaceOrientationsFor window: UIWindow?) -> UIInterfaceOrientationMask {
+        YeOrientation.mask
+    }
+
     func application(_ application: UIApplication, handle intent: INIntent, completionHandler: @escaping (INIntentResponse) -> Void) {
         SiriDiag.log("APP AppDelegate.handle intent=\(type(of: intent))")
         if let playMediaIntent = intent as? INPlayMediaIntent {
@@ -27,8 +33,7 @@ class AppDelegate: NSObject, UIApplicationDelegate {
 
     func application(_ application: UIApplication, didFinishLaunchingWithOptions launchOptions: [UIApplication.LaunchOptionsKey: Any]?) -> Bool {
         SiriDiag.log("APP didFinishLaunching")
-        SiriDiag.log("APP siri authorization: \(INPreferences.siriAuthorizationStatus().rawValue)")
-        requestSiriAuthorizationIfNeeded()
+        // Ye Player: niente richiesta di Siri all'avvio.
         // Set up Siri vocabulary and media context
         setupSiriIntegration()
         // BGTaskScheduler only accepts handlers registered before launch
@@ -56,12 +61,12 @@ class AppDelegate: NSObject, UIApplicationDelegate {
         return true
     }
 
-    /// SiriKit only hands requests ("play … in Cosmos") to an app the user
+    /// SiriKit only hands requests ("play … in Ye Player") to an app the user
     /// has allowed, and Settings only lists Cosmos under Siri once it has
     /// asked. The app never asked, so every such request failed. Asked once,
     /// shortly after launch so the prompt lands on the app, not the splash.
     private func requestSiriAuthorizationIfNeeded() {
-        guard INPreferences.siriAuthorizationStatus() == .notDetermined else { return }
+        guard SiriEntitlement.available, INPreferences.siriAuthorizationStatus() == .notDetermined else { return }
         DispatchQueue.main.asyncAfter(deadline: .now() + 1.5) {
             INPreferences.requestSiriAuthorization { status in
                 SiriDiag.log("APP siri authorization answered: \(status.rawValue)")
@@ -98,6 +103,8 @@ struct Cosmos_Music_PlayerApp: App {
         if #available(iOS 26.0, *) {
             AppIntentsDependencies.register()
         }
+        // Ye Player: i pulsanti dei widget arrivano qui.
+        YeWidgetCommands.register()
     }
 
     var body: some Scene {
@@ -127,6 +134,7 @@ struct Cosmos_Music_PlayerApp: App {
                 .onReceive(NotificationCenter.default.publisher(for: UIScene.willDeactivateNotification)) { _ in
                     handleWillResignActive()
                 }
+                .task { YeDiscordPresence.shared.start() }
                 .onOpenURL { url in
                     handleOpenURL(url)
                 }
@@ -230,7 +238,7 @@ struct Cosmos_Music_PlayerApp: App {
             // when there is genuinely nothing loaded.
             if PlayerEngine.shared.canReleaseAudioSession {
                 releaseAudioSessionIfIdle()
-                print("🎧 Cosmos has nothing loaded - leaving audio focus with the current app")
+                print("🎧 Ye Player has nothing loaded - leaving audio focus with the current app")
             }
             return
         }
@@ -262,6 +270,11 @@ struct Cosmos_Music_PlayerApp: App {
     }
     
     private func handleOpenURL(_ url: URL) {
+        // Ye Player: ritorno dal dialogo "Autorizza" di Discord.
+        if url.scheme == "yeplayer-auth" {
+            YeDiscordPresence.shared.handleCallback(url)
+            return
+        }
         print("🔗 Received URL: \(url.absoluteString)")
 
         // An .m3u/.m3u8 opened in Cosmos is a playlist to import, not a song
@@ -280,13 +293,16 @@ struct Cosmos_Music_PlayerApp: App {
             return
         }
 
-        guard url.scheme == "cosmos-music" else {
+        guard url.scheme == "yeplayer" else {
             print("❌ Unknown URL scheme: \(url.scheme ?? "nil")")
             return
         }
 
         Task { @MainActor in
             switch url.host {
+            case "player":
+                // Ye Player: tocco sul widget "In riproduzione".
+                if PlayerEngine.shared.currentTrack != nil { AppRouter.shared.isPlayerPresented = true }
             case "refresh":
                 print("📁 URL triggered library refresh - this is a manual refresh so always scan")
                 await LibraryIndexer.shared.copyFilesFromSharedContainer()
@@ -329,7 +345,7 @@ struct Cosmos_Music_PlayerApp: App {
         // both when access is denied and when the URL is simply not
         // security-scoped, which is exactly the case for a file that already
         // lives in Cosmos's own container - so treating it as fatal refused
-        // every "Open in Cosmos" on a file the app could already read. Only a
+        // every "Open in Ye Player" on a file the app could already read. Only a
         // successful start has to be balanced with a stop.
         let hasSecurityScope = url.startAccessingSecurityScopedResource()
         defer {
@@ -388,7 +404,7 @@ struct Cosmos_Music_PlayerApp: App {
             
             // Create placeholder file if it doesn't exist
             if !FileManager.default.fileExists(atPath: placeholderURL.path) {
-                let placeholderText = "This folder contains music files for Cosmos Music Player.\nPlace your FLAC files here to add them to your library."
+                let placeholderText = "This folder contains music files for Ye Player.\nPlace your FLAC files here to add them to your library."
                 try placeholderText.write(to: placeholderURL, atomically: true, encoding: .utf8)
                 print("✅ Created iCloud Drive placeholder file to ensure folder visibility")
             }

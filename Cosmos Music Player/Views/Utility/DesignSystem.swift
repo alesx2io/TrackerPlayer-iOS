@@ -1,4 +1,5 @@
 import SwiftUI
+import Combine
 
 // MARK: - Tokens
 
@@ -49,9 +50,20 @@ final class ThemeStore: ObservableObject {
     @Published private(set) var accent: Color
 
     private var observers: [NSObjectProtocol] = []
+    /// Ye Player: colore preso dalla copertina del brano in riproduzione (nil = colore scelto).
+    private var songAccent: Color?
+    private var trackObserver: AnyCancellable?
+    private var paletteTask: Task<Void, Never>?
 
     private init() {
-        accent = DeleteSettings.load().backgroundColorChoice.color
+        accent = YeAccent.manualBase
+        trackObserver = PlayerEngine.shared.$currentTrack
+            .removeDuplicates { $0?.stableId == $1?.stableId }
+            .receive(on: DispatchQueue.main)
+            .sink { track in Task { @MainActor in ThemeStore.shared.updateSongAccent(for: track) } }
+        observers.append(NotificationCenter.default.addObserver(forName: UserDefaults.didChangeNotification, object: nil, queue: .main) { _ in
+            Task { @MainActor in ThemeStore.shared.reload() }
+        })
         for name in [Notification.Name.cosmosSettingsDidChange, Notification.Name("BackgroundColorChanged")] {
             observers.append(NotificationCenter.default.addObserver(forName: name, object: nil, queue: .main) { _ in
                 Task { @MainActor in
@@ -62,9 +74,27 @@ final class ThemeStore: ObservableObject {
     }
 
     private func reload() {
-        let newAccent = DeleteSettings.load().backgroundColorChoice.color
+        let base = YeAccent.manualBase
+        let newAccent = (YePrefs.songColorsEnabled ? songAccent : nil) ?? base
         if newAccent != accent {
-            accent = newAccent
+            withAnimation(.easeInOut(duration: 0.6)) { accent = newAccent }
+        }
+    }
+
+    /// Come Material You: il colore principale della copertina diventa il colore dell'app.
+    private func updateSongAccent(for track: Track?) {
+        paletteTask?.cancel()
+        guard let track else { songAccent = nil; reload(); return }
+        paletteTask = Task { @MainActor in
+            let image = await ArtworkManager.shared.getArtwork(for: track)
+            guard !Task.isCancelled else { return }
+            let fallback = UIColor(DeleteSettings.load().backgroundColorChoice.color)
+            let palette = await PlayerPalette.make(from: image, fallback: fallback)
+            guard !Task.isCancelled else { return }
+            // Con "colore dalla copertina" la copertina vince sempre, anche se è in bianco e nero:
+            // le copertine senza colore danno un grigio chiaro o scuro (vedi YeAccent).
+            songAccent = image.map { YeAccent.fromArtwork($0, palette: palette) }
+            reload()
         }
     }
 }

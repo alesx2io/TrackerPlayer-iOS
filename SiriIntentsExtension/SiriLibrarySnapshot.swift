@@ -159,7 +159,7 @@ struct SiriLibrarySnapshot: Sendable {
 final class SiriLibraryCache: @unchecked Sendable {
     static let shared = SiriLibraryCache()
 
-    static let groupId = "group.dev.clq.Cosmos-Music-Player"
+    static let groupId = "group.app.yeplayer.ios"
 
     private let lock = NSLock()
     private var cached: SiriLibrarySnapshot?

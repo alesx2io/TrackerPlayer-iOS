@@ -1319,7 +1319,7 @@ actor LyricsManager {
 
         var request = URLRequest(url: url)
         request.setValue(
-            "Cosmos Music Player/1.0 (https://github.com/clquwu/Cosmos-Music-Player)",
+            "YePlayer/1.0",
             forHTTPHeaderField: "User-Agent"
         )
         // Lyrics are cosmetic and the caller is a screen the user is looking at.

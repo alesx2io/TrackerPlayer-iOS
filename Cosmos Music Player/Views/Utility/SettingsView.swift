@@ -2,6 +2,8 @@ import SwiftUI
 import Intents
 
 struct SettingsView: View {
+    /// Ye Player: true quando le Impostazioni sono una scheda della barra (niente "Fine").
+    var isTab = false
     @Environment(\.dismiss) private var dismiss
     @State private var deleteSettings = DeleteSettings.load()
     @State private var showDeleteFolderPlaylistsPrompt = false
@@ -10,10 +12,21 @@ struct SettingsView: View {
     @AppStorage(HaloStyle.miniKey) private var haloMini = false
     @AppStorage(HaloStyle.formKey) private var haloForm = 0
     @AppStorage(PlayerBackgroundStyle.storageKey) private var playerBackground: PlayerBackgroundStyle = .deviceDefault
+    // Ye Player: colore e aspetto.
+    @AppStorage(YePrefs.songColors) private var yeSongColors = true
+    @AppStorage(YePrefs.customAccentHex) private var yeCustomAccent = ""
+    @AppStorage(YePrefs.entranceAnimations) private var yeEntrance = true
+    @AppStorage(YePrefs.albumStyle) private var yeAlbumStyle = YeAlbumStyle.immersive.rawValue
+    @AppStorage(YePrefs.photoTheme) private var yePhotoTheme = false
+    @AppStorage(YePrefs.haloSpeed) private var yeHaloSpeed = 1.0
+    @AppStorage(YePrefs.haloVariant) private var yeHaloVariant = 0
+    @AppStorage(YePrefs.backdropPlaces) private var yeBackdropPlaces = YePrefs.backdropDefault
+    @AppStorage(YePrefs.haloFPS) private var yeHaloFPS = 30
+    @ObservedObject private var theme = ThemeStore.shared
     @AppStorage(PlayerEngine.resumeOnCarPlayConnectKey) private var resumeOnCarPlayConnect = false
     @AppStorage(VolumeLevellingMode.storageKey) private var volumeLevelling: VolumeLevellingMode = .off
     @State private var showClearHistoryPrompt = false
-    @State private var siriStatus = INPreferences.siriAuthorizationStatus()
+    @State private var siriStatus = SiriEntitlement.available ? INPreferences.siriAuthorizationStatus() : .restricted
     @AppStorage(SupportCosmos.reminderEnabledKey) private var supportReminder = true
     @AppStorage(SupportCosmos.supporterKey) private var isSupporter = false
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
@@ -44,63 +57,28 @@ struct SettingsView: View {
             Form {
                 // One row per area, as in the system Settings: the single
                 // long page had grown to sixteen sections.
-                Section {
-                    pageLink(Localized.appearance, detail: Localized.settingsAppearanceDetail, systemImage: "paintbrush.fill", color: .indigo) {
+                YeSettingsSections {
+                    pageLink(Localized.appearance, detail: String(localized: "Colori, sfondo animato, foto, icona"), systemImage: "paintbrush.fill", color: .indigo) {
                         appearancePage
                     }
+                }
+
+                Section {
                     pageLink(Localized.settingsPlayback, detail: Localized.settingsPlaybackDetail, systemImage: "play.fill", color: .pink) {
                         playbackPage
                     }
                     pageLink(Localized.librarySection, detail: Localized.settingsLibraryDetail, systemImage: "music.note.list", color: .orange) {
                         libraryPage
                     }
-                    pageLink(Localized.settingsSiriHistory, detail: Localized.settingsSiriHistoryDetail, systemImage: "waveform", color: .purple) {
-                        siriHistoryPage
-                    }
-                }
-
-                Section {
-                    if let paypal = SupportCosmos.paypalURL {
-                        donateRow(Localized.supportPayPal, systemImage: "heart.fill", iconColor: .pink, url: paypal)
-                    }
-                    donateRow(
-                        Localized.supportGitHub,
-                        systemImage: SupportCosmos.paypalURL == nil ? "heart.fill" : "chevron.left.forwardslash.chevron.right",
-                        iconColor: SupportCosmos.paypalURL == nil ? .pink : .secondary,
-                        url: SupportCosmos.githubSponsorsURL
-                    )
-                    if isSupporter {
-                        // On trust, and only a thank-you: nothing is unlocked.
-                        Label {
-                            Text(Localized.supportThankYouBadge)
-                        } icon: {
-                            Image(systemName: "heart.fill")
-                                .foregroundStyle(.pink)
-                                .symbolEffect(.bounce, value: isSupporter)
-                        }
-                    } else {
-                        Button(Localized.supportIDonated) {
-                            if !reduceMotion {
-                                heartBurstOrigin = CGPoint(x: donatedButtonFrame.minX + 60, y: donatedButtonFrame.midY)
-                            }
-                            withAnimation(.snappy) { isSupporter = true }
-                        }
-                        .onGeometryChange(for: CGRect.self) { $0.frame(in: .global) } action: { donatedButtonFrame = $0 }
-                        Toggle(Localized.supportMonthlyReminder, isOn: $supportReminder)
-                    }
-                } header: {
-                    Text(Localized.supportCosmos)
-                } footer: {
-                    Text(Localized.supportFooter)
                 }
 
                 Section(Localized.information) {
                     LabeledContent(Localized.version, value: Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? Localized.unknown)
-
+                    // Licenza GPLv3: Ye Player è basato su Cosmos Music Player.
                     if let url = URL(string: "https://github.com/clquwu/Cosmos-Music-Player") {
                         Link(destination: url) {
                             HStack {
-                                Text(Localized.githubRepository)
+                                Text("Licenza e codice sorgente (GPLv3)")
                                     .foregroundStyle(.primary)
                                 Spacer()
                                 Image(systemName: "arrow.up.right.square")
@@ -119,6 +97,7 @@ struct SettingsView: View {
             }
             .navigationTitle(Localized.settings)
             .navigationBarTitleDisplayMode(.inline)
+            .yeOptionalBackdrop(.settings)
             #if DEBUG
             // -cosmosDebugSettingsPage appearance|playback|library|siri|eq|
             // folders|mix opens that page, for screenshots.
@@ -154,9 +133,11 @@ struct SettingsView: View {
                 }
             }
             .toolbar {
-                ToolbarItem(placement: .confirmationAction) {
-                    Button(Localized.done) {
-                        dismiss()
+                if !isTab {
+                    ToolbarItem(placement: .confirmationAction) {
+                        Button(Localized.done) {
+                            dismiss()
+                        }
                     }
                 }
             }
@@ -166,6 +147,7 @@ struct SettingsView: View {
     /// Light or dark, the theme colour, the halo behind the pages and the player's background.
     private var appearancePage: some View {
         Form {
+            // 1. Chiaro / scuro
             Section {
                 Picker(Localized.appAppearance, selection: $deleteSettings.appearance) {
                     ForEach(AppearanceMode.allCases, id: \.self) { mode in
@@ -177,10 +159,20 @@ struct SettingsView: View {
                     deleteSettings.save()
                 }
             } header: {
-                Text(Localized.appAppearance)
+                Text("Modalità")
             }
 
+            // 2. Colore dell'app: dalla copertina oppure scelto a mano
             Section {
+                Picker("Colore dell'app", selection: $yeSongColors) {
+                    Text("Dalla copertina").tag(true)
+                    Text("Scelto da te").tag(false)
+                }
+                .pickerStyle(.segmented)
+                .onChange(of: yeSongColors) { _, _ in
+                    NotificationCenter.default.post(name: NSNotification.Name("BackgroundColorChanged"), object: nil)
+                }
+
                 LazyVGrid(
                     columns: [GridItem(.adaptive(minimum: 52), spacing: Design.Spacing.m)],
                     spacing: Design.Spacing.l
@@ -188,12 +180,19 @@ struct SettingsView: View {
                     ForEach(BackgroundColor.allCases, id: \.self) { color in
                         colorSwatch(color)
                     }
+                    yeCustomSwatch
                 }
                 .padding(.vertical, Design.Spacing.xs)
+                .opacity(yeSongColors ? 0.45 : 1)
             } header: {
-                Text(Localized.themeColor)
+                Text("Colore dell'app")
+            } footer: {
+                Text(yeSongColors
+                     ? "Il colore della copertina in riproduzione colora pulsanti, schede, sfondo e player, anche quando è bianco o nero. Il colore qui sotto si usa solo quando non suona niente."
+                     : "Scegli uno dei colori o tocca l'ultimo cerchio per sceglierne uno qualsiasi.")
             }
 
+            // 3. Sfondo animato
             Section {
                 // Live previews of each style, in the chosen colour.
                 ScrollView(.horizontal, showsIndicators: false) {
@@ -219,28 +218,115 @@ struct SettingsView: View {
                     .listRowInsets(EdgeInsets(top: Design.Spacing.s, leading: Design.Spacing.l, bottom: Design.Spacing.s, trailing: Design.Spacing.l))
                 }
 
+                if !haloStyle.yeVariants.isEmpty {
+                    Picker("Forma", selection: $yeHaloVariant) {
+                        ForEach(Array(haloStyle.yeVariants.enumerated()), id: \.offset) { index, name in
+                            Text(name).tag(index)
+                        }
+                    }
+                    .onChange(of: haloStyle) { _, style in
+                        if yeHaloVariant >= style.yeVariants.count { yeHaloVariant = 0 }
+                    }
+                }
+
                 Picker(Localized.haloSize, selection: $haloMini) {
                     Text(Localized.haloSizeFull).tag(false)
                     Text(Localized.haloSizeMini).tag(true)
                 }
-                .disabled(haloStyle == .none || haloStyle == .glow)
+                .disabled(haloStyle == .none || haloStyle == .glow || haloStyle.isYeExtra)
 
                 Toggle(Localized.haloMotion, isOn: $haloMotion)
                     .disabled(haloStyle == .none)
+                if haloMotion && haloStyle != .none {
+                    VStack(alignment: .leading, spacing: 6) {
+                        HStack {
+                            Text("Velocità")
+                            Spacer()
+                            Text(String(format: "%.2g×", yeHaloSpeed)).foregroundStyle(.secondary).monospacedDigit()
+                        }
+                        Slider(value: $yeHaloSpeed, in: 0.25...3, step: 0.25)
+                    }
+                    Picker("Fluidità", selection: $yeHaloFPS) {
+                        Text("Risparmio (15 fps)").tag(15)
+                        Text("Normale (30 fps)").tag(30)
+                        Text("Massima (60 fps)").tag(60)
+                    }
+                }
+                Toggle("Animazioni d'ingresso", isOn: $yeEntrance)
             } header: {
-                Text(Localized.haloStyle)
+                Text("Sfondo animato")
             }
 
+            // 4. Dove si vede lo sfondo (animazione o foto)
             Section {
+                ForEach(YeBackdropPlace.allCases) { place in
+                    Toggle(isOn: Binding(
+                        get: { YeBackdropPlace.enabled(yeBackdropPlaces).contains(place.rawValue) },
+                        set: { on in
+                            var set = YeBackdropPlace.enabled(yeBackdropPlaces)
+                            if on { set.insert(place.rawValue) } else { set.remove(place.rawValue) }
+                            withAnimation(.smooth) { yeBackdropPlaces = YeBackdropPlace.allCases.map(\.rawValue).filter(set.contains).joined(separator: ",") }
+                        }
+                    )) {
+                        Label(place.title, systemImage: place.symbol)
+                    }
+                }
+            } header: {
+                Text("Dove mostrare lo sfondo")
+            } footer: {
+                Text("Vale per l'animazione e per la foto del tema. Le pagine spente usano lo sfondo normale.")
+            }
+
+            // 5. Foto, pagine e icona
+            Section {
+                NavigationLink {
+                    YePhotoThemePage()
+                } label: {
+                    LabeledContent("Tema da foto", value: yePhotoTheme ? String(localized: "Attivo") : String(localized: "Spento"))
+                }
+                Picker("Pagina dell'era", selection: $yeAlbumStyle) {
+                    ForEach(YeAlbumStyle.allCases) { Text($0.title).tag($0.rawValue) }
+                }
                 Picker(Localized.playerBackground, selection: $playerBackground) {
                     ForEach(PlayerBackgroundStyle.allCases) { style in
                         Text(style.title).tag(style)
                     }
                 }
+                NavigationLink {
+                    YeIconSettingsPage()
+                } label: {
+                    Text("Icona dell'app")
+                }
+            } header: {
+                Text("Pagine e icona")
+            } footer: {
+                Text("Pagina dell'era immersiva: i colori della copertina riempiono la pagina, come in Apple Music.")
             }
         }
         .navigationTitle(Localized.appearance)
         .navigationBarTitleDisplayMode(.inline)
+    }
+
+    /// L'ultimo cerchio: un colore qualsiasi, dal selettore di sistema.
+    private var yeCustomSwatch: some View {
+        let isSelected = !yeCustomAccent.isEmpty
+        return ColorPicker(selection: Binding(
+            get: { Color(yeHex: yeCustomAccent) ?? theme.accent },
+            set: { color in
+                yeCustomAccent = UIColor(color).yeHex
+                yeSongColors = false
+                NotificationCenter.default.post(name: NSNotification.Name("BackgroundColorChanged"), object: nil)
+            }
+        ), supportsOpacity: false) { EmptyView() }
+            .labelsHidden()
+            .frame(width: 44, height: 44)
+            .background {
+                Circle().fill(AngularGradient(colors: [.red, .yellow, .green, .cyan, .blue, .purple, .red], center: .center))
+                    .overlay { if isSelected { Circle().fill(Color(yeHex: yeCustomAccent) ?? .clear).padding(9) } }
+            }
+            .padding(3)
+            .overlay(Circle().strokeBorder(isSelected ? Color.primary : Color.clear, lineWidth: 2))
+            .accessibilityLabel(Text("Colore personalizzato"))
     }
 
     /// What you hear and the player's buttons.
@@ -403,7 +489,7 @@ struct SettingsView: View {
         Form {
             Section {
                 LabeledContent(Localized.siri, value: siriStatus == .authorized ? Localized.siriAllowed : Localized.siriNotAllowed)
-                if siriStatus == .notDetermined {
+                if siriStatus == .notDetermined, SiriEntitlement.available {
                     Button(Localized.siriAllow) {
                         INPreferences.requestSiriAuthorization { status in
                             Task { @MainActor in siriStatus = status }
@@ -554,10 +640,12 @@ struct SettingsView: View {
     }
 
     private func colorSwatch(_ color: BackgroundColor) -> some View {
-        let isSelected = deleteSettings.backgroundColorChoice == color
+        let isSelected = yeCustomAccent.isEmpty && deleteSettings.backgroundColorChoice == color
         return Button {
             deleteSettings.backgroundColorChoice = color
             deleteSettings.save()
+            yeCustomAccent = ""
+            yeSongColors = false
             NotificationCenter.default.post(name: NSNotification.Name("BackgroundColorChanged"), object: nil)
         } label: {
             Circle()

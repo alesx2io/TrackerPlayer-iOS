@@ -4,7 +4,7 @@
 //
 //  Voice intents that take the iOS 27 assistant-schema entities as
 //  parameters, so their names can appear in App Shortcut phrases:
-//  "Mélange <artiste> dans Cosmos", "Ajoute ce morceau à <playlist> dans
+//  "Mélange <artiste> dans Ye Player", "Ajoute ce morceau à <playlist> dans
 //  Cosmos".
 //
 
@@ -16,7 +16,7 @@ import Foundation
 struct ShuffleMusicIntent: AudioPlaybackIntent {
     static let title: LocalizedStringResource = "Shuffle Music"
     static let description = IntentDescription(
-        "Shuffles your whole Cosmos library, or one artist.",
+        "Shuffles your whole Ye Player library, or one artist.",
         categoryName: "Playback"
     )
 
@@ -56,7 +56,7 @@ struct ShuffleMusicIntent: AudioPlaybackIntent {
 struct AddCurrentSongToPlaylistIntent: AppIntent {
     static let title: LocalizedStringResource = "Add Current Song to Playlist"
     static let description = IntentDescription(
-        "Adds the song playing in Cosmos to one of your playlists.",
+        "Adds the song playing in Ye Player to one of your playlists.",
         categoryName: "Library"
     )
     static let supportedModes: IntentModes = .background

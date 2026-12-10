@@ -624,6 +624,8 @@ class LibraryIndexer: NSObject, ObservableObject {
     }
     
     func start() {
+        // Ye Player: la musica arriva dal tracker, niente scansione dei file locali.
+        if YePlayerConfig.localLibraryDisabled { return }
         guard !isIndexing else { return }
 
         // Attempt recovery from offline mode when manually syncing
@@ -2815,7 +2817,7 @@ class LibraryIndexer: NSObject, ObservableObject {
     private func performSharedContainerProcessing() async {
         print("📁 Checking shared container for new music files...")
 
-        guard let sharedContainer = FileManager.default.containerURL(forSecurityApplicationGroupIdentifier: "group.dev.clq.Cosmos-Music-Player") else {
+        guard let sharedContainer = FileManager.default.containerURL(forSecurityApplicationGroupIdentifier: "group.app.yeplayer.ios") else {
             print("❌ Failed to get shared container URL")
             return
         }

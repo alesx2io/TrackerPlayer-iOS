@@ -386,6 +386,14 @@ class PlayerEngine: NSObject, ObservableObject {
     /// The track whose cover is currently in the App Group container, so a
     /// play/pause of the same track skips the encode and the file write.
     private var lastWidgetArtworkTrackId: String?
+    /// Ye Player: quello che il widget mostra già (dati e copertina). Un aggiornamento identico non
+    /// chiede a iOS di ridisegnare: le richieste inutili si accodano e ritardano quella che conta.
+    private var lastWidgetSignature: String?
+    private var lastWidgetArtworkHash: Int?
+    /// L'ultimo stato chiesto e se la sua scrittura è ancora in corso: si confronta con questo, non con
+    /// quello già mostrato, così play-pausa-play veloci finiscono sempre sullo stato giusto.
+    private var requestedWidgetSignature: String?
+    private var runningWidgetSequence: UInt64?
     /// Held so `deinit` can remove it. Deliberately NOT in
     /// `notificationObservers`: that array is emptied and rebuilt by
     /// `setupAudioSessionNotifications()` on every media-services reset, which
@@ -908,7 +916,7 @@ class PlayerEngine: NSObject, ObservableObject {
         // Every engine this class builds - a route recovery, a CarPlay
         // takeover, a media-services reset - comes with a fresh mixer at
         // unity, so volume levelling has to be put back on it here.
-        audioEngine.mainMixerNode.outputVolume = nativeLevellingGain
+        audioEngine.mainMixerNode.outputVolume = nativeLevellingGain * YeTestMute.factor
         // CRITICAL: Prepare the engine to guarantee render loop activity
         audioEngine.prepare()
         // Building the graph is a configuration change of our own making too.
@@ -1966,10 +1974,15 @@ class PlayerEngine: NSObject, ObservableObject {
             widgetUpdateTask?.cancel()
             widgetUpdateTask = nil
             lastWidgetArtworkTrackId = nil
+            runningWidgetSequence = nil
+            guard requestedWidgetSignature != "" else { return }
+            requestedWidgetSignature = ""
+            lastWidgetSignature = ""
+            lastWidgetArtworkHash = nil
             let manager = WidgetDataManager.shared
-            Task.detached(priority: .utility) {
+            Task.detached(priority: .userInitiated) {
                 manager.clearCurrentTrack(sequence: sequence)
-                await MainActor.run { WidgetCenter.shared.reloadAllTimelines() }
+                await MainActor.run { YeWidgetReload.nowPlaying() }
             }
             return
         }
@@ -1983,27 +1996,53 @@ class PlayerEngine: NSObject, ObservableObject {
             trackId: track.stableId,
             title: track.title,
             artist: artistName,
-            isPlaying: isPlaying,
+            // Durante uno skip l'audio è fermo per un attimo: si mostra quello che sta per succedere,
+            // altrimenti il widget passerebbe da pausa e servirebbe un aggiornamento in più.
+            isPlaying: isPlayingOrAboutToPlay,
             backgroundColorHex: colorHex
         )
         let needsArtwork = lastWidgetArtworkTrackId != track.stableId
+        let signature = "\(widgetData.trackId)|\(widgetData.title)|\(widgetData.artist)|\(widgetData.isPlaying)"
+        if signature == requestedWidgetSignature, !needsArtwork || runningWidgetSequence != nil { return }
+        requestedWidgetSignature = signature
+        runningWidgetSequence = sequence
 
         // Rapid transport taps coalesce onto the newest state rather than
         // queueing a re-encode each.
         widgetUpdateTask?.cancel()
         widgetUpdateTask = Task { @MainActor [weak self] in
+            defer { if self?.runningWidgetSequence == sequence { self?.runningWidgetSequence = nil } }
             var artworkUpdate: WidgetDataManager.ArtworkUpdate = .unchanged
 
             if needsArtwork {
+                // Ye Player: una copertina da scaricare può metterci molto. Dopo mezzo secondo titolo e
+                // comandi arrivano al widget lo stesso, senza copertina; quella segue quando c'è.
+                let early = Task { @MainActor in
+                    try? await Task.sleep(for: .seconds(0.5))
+                    guard !Task.isCancelled, let self, self.runningWidgetSequence == sequence,
+                          signature != self.lastWidgetSignature else { return }
+                    self.lastWidgetSignature = signature
+                    self.lastWidgetArtworkHash = nil
+                    await Task.detached(priority: .userInitiated) {
+                        WidgetDataManager.shared.saveCurrentTrack(widgetData, artwork: .clear)
+                    }.value
+                    YeWidgetReload.nowPlaying()
+                }
                 let artwork = await ArtworkManager.shared.getArtwork(for: track)
+                early.cancel()
                 guard !Task.isCancelled else { return }
 
                 // JPEG rather than PNG: the shared file is already named .jpg,
                 // the widget decodes by content and not by extension, and
                 // encoding a photographic cover losslessly cost both the time
                 // and roughly ten times the bytes.
-                let encoded: Data? = await Task.detached(priority: .utility) {
-                    artwork?.jpegData(compressionQuality: 0.85)
+                // Ye Player: già ridotta alla misura del widget, così anche lui la legge in un attimo.
+                let encoded: Data? = await Task.detached(priority: .userInitiated) {
+                    guard let artwork else { return nil }
+                    let side = CGFloat(YeWidgetImage.maxPixels)
+                    let ratio = min(1, side / max(artwork.size.width * artwork.scale, artwork.size.height * artwork.scale, 1))
+                    let target = CGSize(width: artwork.size.width * artwork.scale * ratio, height: artwork.size.height * artwork.scale * ratio)
+                    return (artwork.preparingThumbnail(of: target) ?? artwork).jpegData(compressionQuality: 0.85)
                 }.value
                 guard !Task.isCancelled else { return }
 
@@ -2013,9 +2052,16 @@ class PlayerEngine: NSObject, ObservableObject {
             let manager = WidgetDataManager.shared
             let payload = widgetData
             let update = artworkUpdate
-            await Task.detached(priority: .utility) {
+            await Task.detached(priority: .userInitiated) {
                 manager.saveCurrentTrack(payload, artwork: update, sequence: sequence)
             }.value
+            var changed = signature != self?.lastWidgetSignature
+            if needsArtwork {
+                var hash: Int?
+                if case .replace(let data) = update { hash = data.hashValue }
+                if hash != self?.lastWidgetArtworkHash { changed = true }
+                self?.lastWidgetArtworkHash = hash
+            }
 
             // Only claim the cover is on disk once it actually is. Recording it
             // before the write meant a cancelled update left the flag asserting
@@ -2035,9 +2081,20 @@ class PlayerEngine: NSObject, ObservableObject {
                 break
             }
 
-            guard !Task.isCancelled else { return }
+            self?.lastWidgetSignature = signature
+            if changed { YeWidgetReload.nowPlaying() }
+        }
+    }
 
-            WidgetCenter.shared.reloadAllTimelines()
+    /// Ye Player: aggiorna il widget e aspetta che i dati siano scritti (al massimo `timeout`).
+    func updateWidgetDataAndWait(timeout: Double = 2) async {
+        updateWidgetData()
+        guard let task = widgetUpdateTask else { return }
+        await withTaskGroup(of: Void.self) { group in
+            group.addTask { await task.value }
+            group.addTask { try? await Task.sleep(for: .seconds(timeout)) }
+            await group.next()
+            group.cancelAll()
         }
     }
 
@@ -2579,6 +2636,10 @@ class PlayerEngine: NSObject, ObservableObject {
 
         currentTrack = track
         playbackState = .loading
+        #if DEBUG
+        // -yeSlowLoad 1: ogni brano "si scarica" per 10 minuti, per provare i widget senza audio.
+        if UserDefaults.standard.bool(forKey: "yeSlowLoad") { try? await Task.sleep(for: .seconds(600)) }
+        #endif
 
         // Volume control already set up in init
 
@@ -2628,6 +2689,8 @@ class PlayerEngine: NSObject, ObservableObject {
             // with the transport frozen on the previous track. Between the two
             // waits an unreachable file used to take well over a minute to say
             // anything at all.
+            // Ye Player: i brani del tracker si scaricano in cache prima di aprirli.
+            try await YeTrackerStore.shared.ensureDownloaded(url)
             try await cloudDownloadManager.ensureLocal(
                 url,
                 downloadTimeout: Self.inlineCloudDownloadTimeout
@@ -3998,8 +4061,8 @@ class PlayerEngine: NSObject, ObservableObject {
         // mainMixerNode would build one; setupAudioEngine() applies it then.
         guard hasSetupAudioEngine else { return }
         let mixer = audioEngine.mainMixerNode
-        if mixer.outputVolume != gain {
-            mixer.outputVolume = gain
+        if mixer.outputVolume != gain * YeTestMute.factor {
+            mixer.outputVolume = gain * YeTestMute.factor
         }
     }
 
@@ -4857,6 +4920,8 @@ class PlayerEngine: NSObject, ObservableObject {
             // normalizeIndexAndTrack snapped back - fast skips replayed the
             // same song instead of advancing.
             currentTrack = track
+            // Ye Player: il widget passa subito al brano nuovo, senza aspettare che sia scaricato.
+            updateWidgetData()
 
             if await loadTrack(track, preservePlaybackTime: false) {
                 guard playbackIntentGeneration == intentGeneration else {
@@ -6528,6 +6593,8 @@ class PlayerEngine: NSObject, ObservableObject {
                 self.isPlaying = false
 
                 print("✅ UI state restored - track: \(restoredTrack.title), position: \(savedTime)s, duration: \(self.duration)s (no audio loaded)")
+                // Ye Player: il widget mostra l'ultimo brano appena si apre l'app, senza aspettare il play.
+                updateWidgetData()
 
                 // Normalize index and track after restoration
                 self.normalizeIndexAndTrack()
@@ -6697,7 +6764,7 @@ enum PlayerError: Error {
 /// own engine lock (its delegate hops to main with a Task).
 /// `cancelPending()` must not be called from the queue itself.
 private final class AudioSessionReleaseGate: @unchecked Sendable {
-    private let queue = DispatchQueue(label: "dev.clq.Cosmos.audioSessionRelease", qos: .utility)
+    private let queue = DispatchQueue(label: "app.yeplayer.audioSessionRelease", qos: .utility)
     private let lock = NSLock()
     private var generation: UInt64 = 0
     private var releasing = false

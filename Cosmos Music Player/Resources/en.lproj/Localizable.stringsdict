@@ -5,7 +5,7 @@
 	<key>Cosmos will stop playing in %lld minutes.</key>
 	<dict>
 		<key>NSStringLocalizedFormatKey</key>
-		<string>Cosmos will stop playing in %#@minutes@.</string>
+		<string>Ye Player will stop playing in %#@minutes@.</string>
 		<key>minutes</key>
 		<dict>
 			<key>NSStringFormatSpecTypeKey</key>

@@ -245,7 +245,7 @@ class AppCoordinator: ObservableObject {
         
         // Try to create the app folder
         do {
-            let appFolderURL = containerURL.appendingPathComponent("Cosmos Player", isDirectory: true)
+            let appFolderURL = containerURL.appendingPathComponent("Ye Player", isDirectory: true)
             
             if !FileManager.default.fileExists(atPath: appFolderURL.path) {
                 try FileManager.default.createDirectory(at: appFolderURL, 
@@ -526,8 +526,8 @@ class AppCoordinator: ObservableObject {
                 let tempFile = folderURL.appendingPathComponent(".cosmos-placeholder")
                 let testFile = folderURL.appendingPathComponent("Welcome.txt")
                 
-                let tempContent = "Cosmos Music Player folder - you can delete this file"
-                let welcomeContent = "Welcome to Cosmos Music Player!\n\nYou can add your FLAC music files directly to this folder in the Files app.\n\nThe app will automatically detect and index any music files you add here.\n\nEnjoy your music!"
+                let tempContent = "Ye Player folder - you can delete this file"
+                let welcomeContent = "Welcome to Ye Player!\n\nYou can add your FLAC music files directly to this folder in the Files app.\n\nThe app will automatically detect and index any music files you add here.\n\nEnjoy your music!"
                 
                 try tempContent.write(to: tempFile, atomically: true, encoding: .utf8)
                 try welcomeContent.write(to: testFile, atomically: true, encoding: .utf8)
@@ -961,9 +961,7 @@ class AppCoordinator: ObservableObject {
     }
 
     private func updateWidgetPlaylists(playlists: [Playlist]) async {
-        guard let containerURL = FileManager.default.containerURL(
-            forSecurityApplicationGroupIdentifier: "group.dev.clq.Cosmos-Music-Player"
-        ) else {
+        guard let containerURL = YeAppGroup.containerURL else {
             print("⚠️ Widget: Failed to get shared container URL")
             return
         }
@@ -1029,7 +1027,7 @@ class AppCoordinator: ObservableObject {
         print("✅ Widget playlist data updated with \(widgetPlaylists.count) playlists")
 
         // Force widget to reload immediately
-        WidgetCenter.shared.reloadAllTimelines()
+        WidgetCenter.shared.reloadTimelines(ofKind: "PlaylistWidget")
         print("🔄 Widget timeline reload triggered")
     }
     

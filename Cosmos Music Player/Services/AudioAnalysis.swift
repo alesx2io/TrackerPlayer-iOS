@@ -370,7 +370,7 @@ final class AudioAnalysisScheduler {
     static let shared = AudioAnalysisScheduler()
 
     /// Also listed under BGTaskSchedulerPermittedIdentifiers in Info.plist.
-    nonisolated static let taskIdentifier = "dev.clq.Cosmos-Music-Player.audioAnalysis"
+    nonisolated static let taskIdentifier = "app.yeplayer.ios.audioAnalysis"
     static let backgroundBatch = 200
     static let trickleBatch = 12
 

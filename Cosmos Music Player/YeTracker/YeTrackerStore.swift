@@ -1,0 +1,110 @@
+import Foundation
+
+/// File audio e copertine del tracker sul dispositivo. I brani vengono scaricati in una cache
+/// prima di essere riprodotti: così il motore audio di Cosmos (equalizzatore, CarPlay, passaggio
+/// senza pause) li tratta come file locali.
+actor YeTrackerStore {
+    static let shared = YeTrackerStore()
+
+    nonisolated static let audioDirectory: URL = {
+        let dir = FileManager.default.urls(for: .cachesDirectory, in: .userDomainMask)[0]
+            .appendingPathComponent("YeTracker/audio", isDirectory: true)
+        try? FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
+        return dir
+    }()
+
+    nonisolated static let coverDirectory: URL = {
+        let dir = FileManager.default.urls(for: .cachesDirectory, in: .userDomainMask)[0]
+            .appendingPathComponent("YeTracker/covers", isDirectory: true)
+        try? FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
+        return dir
+    }()
+
+    /// File id -> URL remoto; salvato su disco così un brano in libreria si può riscaricare.
+    nonisolated private static let registryURL: URL = {
+        let dir = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
+            .appendingPathComponent("YeTracker", isDirectory: true)
+        try? FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
+        return dir.appendingPathComponent("remote-files.json")
+    }()
+
+    private var registry: [String: String]
+    private var downloads: [String: Task<Void, Error>] = [:]
+    private let session = URLSession(configuration: .default)
+
+    private init() {
+        if let data = try? Data(contentsOf: Self.registryURL),
+           let saved = try? JSONDecoder().decode([String: String].self, from: data) {
+            registry = saved
+        } else {
+            registry = [:]
+        }
+    }
+
+    /// Dove sta (o starà) il file audio in cache.
+    nonisolated static func localURL(for file: YeMediaFile) -> URL {
+        audioDirectory.appendingPathComponent("\(file.id).\(file.fileExtension)")
+    }
+
+    /// true se il percorso è una copertina del tracker: dopo un aggiornamento la cartella cambia.
+    nonisolated static func isTrackerCover(_ path: String) -> Bool { path.contains("/YeTracker/covers/") }
+    nonisolated static func relocatedCover(_ path: String) -> URL {
+        coverDirectory.appendingPathComponent((path as NSString).lastPathComponent)
+    }
+
+    /// true se il percorso è un brano del tracker (anche di una vecchia installazione).
+    nonisolated static func isTrackerPath(_ path: String) -> Bool { path.contains("/YeTracker/audio/") }
+
+    /// Il percorso nella cache attuale: dopo una reinstallazione la cartella dell'app cambia.
+    /// Se il brano è stato scaricato per l'ascolto offline si usa quella copia.
+    nonisolated static func relocated(_ path: String) -> URL {
+        let file = (path as NSString).lastPathComponent
+        if let offline = YeOffline.url(for: (file as NSString).deletingPathExtension) { return offline }
+        return audioDirectory.appendingPathComponent(file)
+    }
+
+    func remoteURL(for id: String) -> URL? { registry[id].flatMap(URL.init(string:)) }
+
+    func register(_ files: [YeMediaFile]) {
+        var changed = false
+        for file in files where registry[file.id] != file.url.absoluteString {
+            registry[file.id] = file.url.absoluteString
+            changed = true
+        }
+        if changed, let data = try? JSONEncoder().encode(registry) {
+            try? data.write(to: Self.registryURL, options: .atomic)
+        }
+    }
+
+    /// Scarica il brano se non è ancora in cache. Chiamato dal player prima di aprire il file.
+    func ensureDownloaded(_ url: URL) async throws {
+        guard Self.isTrackerPath(url.path), !FileManager.default.fileExists(atPath: url.path) else { return }
+        let id = (url.lastPathComponent as NSString).deletingPathExtension
+        if let running = downloads[id] { return try await running.value }
+        guard let remote = registry[id].flatMap(URL.init(string:)) else { throw URLError(.fileDoesNotExist) }
+        let task = Task { () throws -> Void in
+            let (temp, response) = try await self.session.download(from: remote)
+            if let http = response as? HTTPURLResponse, !(200..<300).contains(http.statusCode) {
+                throw URLError(.badServerResponse)
+            }
+            try? FileManager.default.removeItem(at: url)
+            try FileManager.default.moveItem(at: temp, to: url)
+        }
+        downloads[id] = task
+        defer { downloads[id] = nil }
+        try await task.value
+    }
+
+    /// La copertina dell'era in cache (le immagini di yetracker.cc pesano ~2,5 MB).
+    func cover(for remote: String?) async -> URL? {
+        guard let remote, let url = URL(string: remote) else { return nil }
+        // Gli URL sono del tipo https://yetracker.cc/img/<hash>: il nome finale è già stabile.
+        let name = url.lastPathComponent.filter { $0.isLetter || $0.isNumber }
+        guard !name.isEmpty else { return nil }
+        let local = Self.coverDirectory.appendingPathComponent(name + ".img")
+        if FileManager.default.fileExists(atPath: local.path) { return local }
+        guard let (temp, _) = try? await session.download(from: url) else { return nil }
+        try? FileManager.default.moveItem(at: temp, to: local)
+        return FileManager.default.fileExists(atPath: local.path) ? local : nil
+    }
+}

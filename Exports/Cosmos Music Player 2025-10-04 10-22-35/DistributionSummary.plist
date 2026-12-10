@@ -321,12 +321,12 @@
 					<key>entitlements</key>
 					<dict>
 						<key>application-identifier</key>
-						<string>PC237X7NGJ.dev.clq.Cosmos-Music-Player.Share</string>
+						<string>PC237X7NGJ.app.yeplayer.ios.Share</string>
 						<key>com.apple.developer.team-identifier</key>
 						<string>PC237X7NGJ</string>
 						<key>com.apple.security.application-groups</key>
 						<array>
-							<string>group.dev.clq.Cosmos-Music-Player</string>
+							<string>group.app.yeplayer.ios</string>
 						</array>
 						<key>get-task-allow</key>
 						<false/>
@@ -340,7 +340,7 @@
 						<key>dateExpires</key>
 						<string>05/09/2026</string>
 						<key>name</key>
-						<string>iOS Team Ad Hoc Provisioning Profile: dev.clq.Cosmos-Music-Player.Share</string>
+						<string>iOS Team Ad Hoc Provisioning Profile: app.yeplayer.ios.Share</string>
 					</dict>
 					<key>team</key>
 					<dict>
@@ -371,12 +371,12 @@
 					<key>entitlements</key>
 					<dict>
 						<key>application-identifier</key>
-						<string>PC237X7NGJ.dev.clq.Cosmos-Music-Player.SiriIntentsExtension</string>
+						<string>PC237X7NGJ.app.yeplayer.ios.SiriIntentsExtension</string>
 						<key>com.apple.developer.team-identifier</key>
 						<string>PC237X7NGJ</string>
 						<key>com.apple.security.application-groups</key>
 						<array>
-							<string>group.dev.clq.Cosmos-Music-Player</string>
+							<string>group.app.yeplayer.ios</string>
 						</array>
 						<key>get-task-allow</key>
 						<false/>
@@ -390,7 +390,7 @@
 						<key>dateExpires</key>
 						<string>05/09/2026</string>
 						<key>name</key>
-						<string>iOS Team Ad Hoc Provisioning Profile: dev.clq.Cosmos-Music-Player.SiriIntentsExtension</string>
+						<string>iOS Team Ad Hoc Provisioning Profile: app.yeplayer.ios.SiriIntentsExtension</string>
 					</dict>
 					<key>team</key>
 					<dict>
@@ -406,14 +406,14 @@
 			<key>entitlements</key>
 			<dict>
 				<key>application-identifier</key>
-				<string>PC237X7NGJ.dev.clq.Cosmos-Music-Player</string>
+				<string>PC237X7NGJ.app.yeplayer.ios</string>
 				<key>com.apple.developer.carplay-audio</key>
 				<true/>
 				<key>com.apple.developer.icloud-container-environment</key>
 				<string>Production</string>
 				<key>com.apple.developer.icloud-container-identifiers</key>
 				<array>
-					<string>iCloud.dev.clq.Cosmos-Music-Player</string>
+					<string>iCloud.app.yeplayer.ios</string>
 				</array>
 				<key>com.apple.developer.icloud-services</key>
 				<array>
@@ -426,11 +426,11 @@
 				<string>PC237X7NGJ</string>
 				<key>com.apple.developer.ubiquity-container-identifiers</key>
 				<array>
-					<string>iCloud.dev.clq.Cosmos-Music-Player</string>
+					<string>iCloud.app.yeplayer.ios</string>
 				</array>
 				<key>com.apple.security.application-groups</key>
 				<array>
-					<string>group.dev.clq.Cosmos-Music-Player</string>
+					<string>group.app.yeplayer.ios</string>
 				</array>
 				<key>get-task-allow</key>
 				<false/>
@@ -444,7 +444,7 @@
 				<key>dateExpires</key>
 				<string>05/09/2026</string>
 				<key>name</key>
-				<string>iOS Team Ad Hoc Provisioning Profile: dev.clq.Cosmos-Music-Player</string>
+				<string>iOS Team Ad Hoc Provisioning Profile: app.yeplayer.ios</string>
 			</dict>
 			<key>team</key>
 			<dict>

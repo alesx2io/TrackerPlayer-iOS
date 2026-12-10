@@ -119,6 +119,10 @@ class DatabaseManager: @unchecked Sendable {
     /// Paths outside the app's Documents (iCloud, bookmarked files) are
     /// returned unchanged.
     static func localFileURL(forStoredPath path: String) -> URL {
+        // Ye Player: i brani del tracker stanno nella cache dell'app, che cambia percorso
+        // a ogni reinstallazione.
+        if YeTrackerStore.isTrackerPath(path) { return YeTrackerStore.relocated(path) }
+        if YeTrackerStore.isTrackerCover(path) { return YeTrackerStore.relocatedCover(path) }
         // A song in a linked music folder is opened by path, but only under
         // the folder's security scope. Every reader - playback, artwork,
         // lyrics, analysis - comes through here, so this is the one place
@@ -421,8 +425,18 @@ class DatabaseManager: @unchecked Sendable {
 
     private func getDatabaseURL() throws -> URL {
         // Try to use app group container first for sharing with Siri extension
-        if let containerURL = FileManager.default.containerURL(forSecurityApplicationGroupIdentifier: "group.dev.clq.Cosmos-Music-Player") {
-            return containerURL.appendingPathComponent("cosmos_music.db")
+        if let containerURL = FileManager.default.containerURL(forSecurityApplicationGroupIdentifier: "group.app.yeplayer.ios") {
+            let shared = containerURL.appendingPathComponent("cosmos_music.db")
+            // Ye Player: fino alla 1.3.3 le IPA non dichiaravano il gruppo, quindi la libreria sta nei
+            // Documenti. Ora che il gruppo c'è, si continua a usare quella: passare al contenitore
+            // comune farebbe sparire brani, playlist e preferiti.
+            let files = FileManager.default
+            if !files.fileExists(atPath: shared.path),
+               let documents = files.urls(for: .documentDirectory, in: .userDomainMask).first {
+                let existing = documents.appendingPathComponent("MusicLibrary.sqlite")
+                if files.fileExists(atPath: existing.path) { return existing }
+            }
+            return shared
         } else {
             // Fallback to documents directory
             let documentsPath = FileManager.default.urls(for: .documentDirectory,

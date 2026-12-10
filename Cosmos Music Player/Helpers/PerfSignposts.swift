@@ -8,13 +8,13 @@ import QuartzCore
 /// launch, database startup, scans, Home, artwork, lyrics, track loads.
 ///
 /// Read them in Instruments (os_signpost / Points of Interest, subsystem
-/// "dev.clq.Cosmos-Music-Player", category "Perf"). They stay in release
+/// "app.yeplayer.ios", category "Perf"). They stay in release
 /// builds on purpose: when Instruments is not recording, `OSSignposter`
 /// checks one flag and returns, so leaving them in costs next to nothing,
 /// and a performance question on a real device can then be answered
 /// without a special build.
 enum Perf {
-    static let signposter = OSSignposter(subsystem: "dev.clq.Cosmos-Music-Player", category: "Perf")
+    static let signposter = OSSignposter(subsystem: "app.yeplayer.ios", category: "Perf")
 
     /// Runs `work` inside a signpost interval named `name`.
     @inline(__always)

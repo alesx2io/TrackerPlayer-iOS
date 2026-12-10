@@ -100,6 +100,8 @@ final class LibrarySearchState: ObservableObject {
     /// Drives `.searchable`'s presentation, so the toolbar button can open the
     /// field and Cancel can close it.
     @Published var isPresented = false
+    /// Ye Player: filtri dei brani del tracker (scaricati, sezioni, tipo, qualità).
+    @Published var yeFilter = YeSearchFilter()
 
     /// The query is actually narrowing the list. Lists use this to choose
     /// between their two empty states.
