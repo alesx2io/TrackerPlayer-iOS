@@ -1183,3 +1183,27 @@
 "Aggiorna i widget" = "Refresh widgets";
 "Copiato" = "Copied";
 "Copia" = "Copy";
+
+/* Aggiornamenti */
+"Aggiornamento disponibile" = "Update available";
+"Scarica IPA" = "Download IPA";
+"Apri in SideStore" = "Open in SideStore";
+"Più tardi" = "Later";
+"È uscito Ye Player %@ (hai la %@). Scarica la IPA e installala con la tua app di firma, oppure aggiorna da SideStore o AltStore." = "Ye Player %@ is out (you have %@). Download the IPA and install it with your signing app, or update from SideStore or AltStore.";
+"Versione installata" = "Installed version";
+"Controlla aggiornamenti" = "Check for updates";
+"Controlla all'apertura" = "Check when the app opens";
+"Quando apri l'app e c'è una nuova versione, Ye Player te lo dice. Se lo disattivi, controlli tu con il pulsante qui sopra." = "When you open the app and a new version is out, Ye Player tells you. Turn it off to check yourself with the button above.";
+"Aggiungi a SideStore" = "Add to SideStore";
+"Aggiungi ad AltStore" = "Add to AltStore";
+"Link copiato" = "Link copied";
+"Copia link del source" = "Copy source link";
+"SideStore e AltStore" = "SideStore and AltStore";
+"Aggiungi il source di Ye Player: gli aggiornamenti arrivano lì e si installano con un tocco." = "Add the Ye Player source: updates show up there and install with one tap.";
+"Aggiornamenti" = "Updates";
+"Controlla, scarica, SideStore e AltStore" = "Check, download, SideStore and AltStore";
+"Controllo in corso…" = "Checking…";
+"Hai già l'ultima versione" = "You're on the latest version";
+"Impossibile controllare. Riprova più tardi." = "Couldn't check. Try again later.";
+"È disponibile la versione %@" = "Version %@ is available";
+"Novità" = "What's new";

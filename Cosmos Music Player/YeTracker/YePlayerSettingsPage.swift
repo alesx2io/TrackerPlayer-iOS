@@ -37,6 +37,9 @@ struct YeSettingsSections<Appearance: View>: View {
             YeSettingsLink("Spazio e cache", detail: "Quanto occupa la cache, e svuotala", systemImage: "internaldrive.fill", color: .gray) {
                 YeCacheSettingsPage()
             }
+            YeSettingsLink("Aggiornamenti", detail: "Controlla, scarica, SideStore e AltStore", systemImage: "arrow.down.app.fill", color: .orange) {
+                YeUpdatesSettingsPage()
+            }
         }
     }
 }

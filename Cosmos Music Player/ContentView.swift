@@ -237,6 +237,7 @@ struct SheetModifier: ViewModifier {
                 SettingsView()
                     .accentColor(settings.backgroundColorChoice.color)
             }
+            .modifier(YeUpdateLaunchAlert())
             .alert(Localized.libraryOutOfSync, isPresented: .init(
                 get: { appCoordinator.showSyncAlert },
                 set: { appCoordinator.showSyncAlert = $0 }
