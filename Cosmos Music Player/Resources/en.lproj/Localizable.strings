@@ -1264,3 +1264,16 @@
 "Impossibile controllare. Riprova più tardi." = "Couldn't check. Try again later.";
 "È disponibile la versione %@" = "Version %@ is available";
 "Novità" = "What's new";
+
+/* Ricerca nelle impostazioni */
+"Cerca nelle impostazioni" = "Search settings";
+"Aspetto" = "Appearance";
+"Ordine e sezioni nascoste" = "Order and hidden sections";
+"Chiara, scura, trasparente" = "Light, dark, clear";
+"Tema dalla foto" = "Theme from photo";
+"Una tua foto come sfondo" = "One of your photos as the background";
+"Riproduzione" = "Playback";
+"Equalizzatore, volume, testi, CarPlay" = "Equalizer, volume, lyrics, CarPlay";
+"Equalizzatore" = "Equalizer";
+"Bande e preset" = "Bands and presets";
+"Cartelle, artisti, playlist automatiche" = "Folders, artists, automatic playlists";

@@ -18,7 +18,6 @@ struct TrackerView: View {
     @Namespace private var chipBubble
     @State private var scrubTarget: String?
     @State private var query = ""
-    @State private var showSections = false
     @AppStorage(YePrefs.compactSections) private var compactSections = false
     @AppStorage(YePrefs.gridColumns) private var gridColumns = 2
     @AppStorage(YeSectionPrefs.orderKey) private var sectionOrder = ""
@@ -113,15 +112,8 @@ struct TrackerView: View {
                 .accessibilityLabel("Opzioni")
             }
         }
-        .sheet(isPresented: $showSections) {
-            SectionSheet(selected: model.selected, counts: model.counts) { key in
-                withAnimation(.snappy) { model.select(key) }
-                showSections = false
-            }
-            .presentationDetents([.large])
-            .presentationDragIndicator(.visible)
-        }
         .searchable(text: $query, prompt: "Cerca in \(yeSection(for: model.selected).label)")
+        .yeSingleSearch()
         .navigationDestination(for: YeEraRoute.self) { route in
             TrackerEraView(route: route)
         }
@@ -178,7 +170,8 @@ struct TrackerView: View {
                         .buttonStyle(YePressStyle())
                         .id(section.key)
                     }
-                    Button { showSections = true } label: { Image(systemName: "square.grid.3x3.fill") }
+                    Menu { sectionMenuItems } label: { Image(systemName: "square.grid.3x3.fill") }
+                        .menuOrder(.fixed)
                         .yeGlassButton()
                         .accessibilityLabel("Tutte le sezioni")
                 }
@@ -192,20 +185,43 @@ struct TrackerView: View {
     }
 
     /// Un unico pulsante con la sezione corrente: apre l'elenco di tutte le sezioni.
+    /// Le sezioni come voci di un menu nativo, con quella aperta spuntata.
+    @ViewBuilder
+    private var sectionMenuItems: some View {
+        // Toggle nel menu = voce con la spunta; il secondo Text diventa il sottotitolo.
+        ForEach(visibleSections) { item in
+            Toggle(isOn: Binding(
+                get: { model.selected == item.key },
+                set: { _ in withAnimation(.snappy) { model.select(item.key) } }
+            )) {
+                Text("\(item.emoji)  \(item.label)")
+                if let n = model.counts[item.key] { Text("\(n) brani") }
+            }
+        }
+    }
+
+    /// Menu compatto: un menu nativo che si apre sul pulsante stesso, in alto a sinistra,
+    /// con la sezione attuale spuntata e il numero di brani sotto il nome.
     private var compactSelector: some View {
         let section = yeSection(for: model.selected)
-        return Button { showSections = true } label: {
-            HStack(spacing: 8) {
-                Text(section.emoji)
-                Text(section.label).font(.title3.bold())
-                if let n = model.counts[section.key] { Text("· \(n)").foregroundStyle(.secondary).monospacedDigit() }
-                Image(systemName: "chevron.down").font(.subheadline.bold())
+        return HStack {
+            Menu {
+                sectionMenuItems
+            } label: {
+                HStack(spacing: 8) {
+                    Text(section.emoji)
+                    Text(section.label).font(.title3.bold())
+                    if let n = model.counts[section.key] { Text("· \(n)").foregroundStyle(.secondary).monospacedDigit() }
+                    Image(systemName: "chevron.up.chevron.down").font(.subheadline.bold())
+                }
+                .padding(.horizontal, 6).padding(.vertical, 2)
             }
-            .padding(.horizontal, 6).padding(.vertical, 2)
+            .menuOrder(.fixed)
+            .yeGlassButton()
+            .accessibilityLabel("Sezione \(section.label), cambia sezione")
+            Spacer(minLength: 0)
         }
-        .yeGlassButton()
         .padding(.horizontal)
-        .accessibilityLabel("Sezione \(section.label), cambia sezione")
     }
 
     @ViewBuilder

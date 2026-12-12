@@ -78,11 +78,15 @@ struct TrackerEraView: View {
                         ForEach(YeAlbumStyle.allCases) { Text($0.title).tag($0.rawValue) }
                     }
                 } label: { Image(systemName: "ellipsis") }
+                // Sul vetro colorato della pagina immersiva il colore d'accento spariva.
+                .tint(immersive ? .white : nil)
                 .accessibilityLabel("Opzioni dell'era")
             }
         }
         // La pagina immersiva è scura come i colori della copertina: testo chiaro.
         .environment(\.colorScheme, immersive ? .dark : systemScheme)
+        // Anche il titolo nella barra: con il tema chiaro restava nero sul colore scuro.
+        .toolbarColorScheme(immersive ? .dark : nil, for: .navigationBar)
         .yeTopBar()
         .task(id: era.coverArt) {
             guard let local = await YeTrackerStore.shared.cover(for: era.coverArt),

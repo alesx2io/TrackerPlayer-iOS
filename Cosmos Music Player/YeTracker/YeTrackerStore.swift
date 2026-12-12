@@ -30,7 +30,14 @@ actor YeTrackerStore {
 
     private var registry: [String: String]
     private var downloads: [String: Task<Void, Error>] = [:]
-    private let session = URLSession(configuration: .default)
+    private let session: URLSession = {
+        let config = URLSessionConfiguration.default
+        config.httpMaximumConnectionsPerHost = 2
+        config.timeoutIntervalForRequest = 30
+        return URLSession(configuration: config)
+    }()
+    /// Prescaricamenti in corso (id dei file), per non ripeterli.
+    private var prefetching: Set<String> = []
 
     private init() {
         if let data = try? Data(contentsOf: Self.registryURL),
@@ -83,16 +90,45 @@ actor YeTrackerStore {
         if let running = downloads[id] { return try await running.value }
         guard let remote = registry[id].flatMap(URL.init(string:)) else { throw URLError(.fileDoesNotExist) }
         let task = Task { () throws -> Void in
-            let (temp, response) = try await self.session.download(from: remote)
-            if let http = response as? HTTPURLResponse, !(200..<300).contains(http.statusCode) {
-                throw URLError(.badServerResponse)
-            }
-            try? FileManager.default.removeItem(at: url)
-            try FileManager.default.moveItem(at: temp, to: url)
+            try await self.fetch(remote, to: url)
         }
         downloads[id] = task
         defer { downloads[id] = nil }
         try await task.value
+    }
+
+    /// Scarica in background il prossimo brano della coda, così passare al successivo è
+    /// immediato e lo suona il motore completo (EQ, passaggio senza pause). Non in Risparmio
+    /// dati né in Risparmio energetico; [onReady] arriva quando un file è pronto.
+    func prefetch(_ urls: [URL], onReady: @escaping @Sendable (URL) -> Void) {
+        guard !ProcessInfo.processInfo.isLowPowerModeEnabled else { return }
+        for url in urls where Self.isTrackerPath(url.path) && !FileManager.default.fileExists(atPath: url.path) {
+            let id = (url.lastPathComponent as NSString).deletingPathExtension
+            guard downloads[id] == nil, !prefetching.contains(id) else { continue }
+            prefetching.insert(id)
+            Task(priority: .utility) {
+                defer { self.finishPrefetch(id) }
+                do {
+                    try await self.ensureDownloaded(url)
+                    onReady(url)
+                } catch {
+                    print("⚠️ Prescaricamento non riuscito: \(url.lastPathComponent) \(error)")
+                }
+            }
+        }
+    }
+
+    private func finishPrefetch(_ id: String) { prefetching.remove(id) }
+
+    /// Scarica [remote] in [destination] con una sola connessione, come fa Android: il server
+    /// del tracker è della comunità, niente download a pezzi in parallelo.
+    private func fetch(_ remote: URL, to destination: URL) async throws {
+        let (temp, response) = try await session.download(from: remote)
+        if let http = response as? HTTPURLResponse, !(200..<300).contains(http.statusCode) {
+            throw URLError(.badServerResponse)
+        }
+        try? FileManager.default.removeItem(at: destination)
+        try FileManager.default.moveItem(at: temp, to: destination)
     }
 
     /// La copertina dell'era in cache (le immagini di yetracker.cc pesano ~2,5 MB).

@@ -101,6 +101,16 @@ class SFBAudioEngineManager: NSObject, ObservableObject, AudioPlayer.Delegate {
 
     private var audioPlayer: AudioPlayer?
     private var currentTrack: SFBTrack?
+
+    // Ye Player: un brano del tracker non ancora in cache si ascolta in streaming con AVPlayer
+    // mentre il resto del motore lo tratta come un brano di questo player (pausa, seek, fine
+    // brano, Centro di controllo). Vedi l'estensione in fondo al file.
+    fileprivate var yeStream: AVPlayer?
+    fileprivate var yeStreamURL: URL?
+    fileprivate var yeStreamObservers: [NSObjectProtocol] = []
+    fileprivate var yeStreamTimeObserver: Any?
+    /// true mentre il brano attuale arriva in streaming (niente EQ né passaggio senza pause).
+    var isStreaming: Bool { yeStream != nil }
     private var updateTimer: Timer?
     private var eqAttachmentFailed = false
 
@@ -390,6 +400,11 @@ class SFBAudioEngineManager: NSObject, ObservableObject, AudioPlayer.Delegate {
     /// the last 0.1s poll. Only the lyrics clock needs it that fresh; nil
     /// when nothing is playing or the decoder cannot report a position.
     var livePlaybackTime: TimeInterval? {
+        if let stream = yeStream {
+            guard isPlaying else { return nil }
+            let time = stream.currentTime().seconds
+            return time.isFinite ? (duration > 0 ? min(time, duration) : time) : nil
+        }
         guard isPlaying, let time = audioPlayer?.currentTime else { return nil }
         return duration > 0 ? min(time, duration) : time
     }
@@ -564,6 +579,7 @@ class SFBAudioEngineManager: NSObject, ObservableObject, AudioPlayer.Delegate {
     /// the existing AudioPlayer after a reset plays silence.
     func rebuildAfterMediaServicesReset() {
         print("🔄 Rebuilding SFBAudioEngine AudioPlayer after media services reset")
+        yeTeardownStream()
         updateTimer?.invalidate()
         updateTimer = nil
         isPlaying = false
@@ -594,6 +610,7 @@ class SFBAudioEngineManager: NSObject, ObservableObject, AudioPlayer.Delegate {
     /// at once - a change of setting reaches the song that is playing.
     func setVolumeLevelling(_ gain: Float) {
         levellingGain = gain
+        yeStream?.volume = min(max(gain, 0), 1)
         applyLevellingToMixer()
     }
 
@@ -631,6 +648,11 @@ class SFBAudioEngineManager: NSObject, ObservableObject, AudioPlayer.Delegate {
     func load(url: URL) async throws {
         print("🚀 SFBAudioEngine.load called for: \(url.lastPathComponent)")
         try Task.checkCancellation()
+        if !url.isFileURL {
+            try await yeLoadStream(url)
+            return
+        }
+        yeTeardownStream()
 
         // Each track gets a fresh attempt at the EQ graph; the previous
         // track's format may simply have been unsupported.
@@ -901,6 +923,7 @@ class SFBAudioEngineManager: NSObject, ObservableObject, AudioPlayer.Delegate {
     /// stop/load/play transition it has always used.
     @discardableResult
     func enqueueGaplessNext(url: URL, levellingGain: Float = 1) async throws -> Bool {
+        guard yeStream == nil else { return false }
         guard let player = audioPlayer, loadedDecoder != nil else { return false }
         guard !carPlayIsActiveNow else { return false }
         guard gaplessNext == nil else { return false }
@@ -1039,6 +1062,10 @@ class SFBAudioEngineManager: NSObject, ObservableObject, AudioPlayer.Delegate {
     }
 
     func play() throws {
+        if yeStream != nil {
+            try yePlayStream()
+            return
+        }
         // Final fail-closed check. A route transition can occur after load()
         // returns but before PlayerEngine asks this manager to start rendering.
         guard !carPlayIsActiveNow else {
@@ -1160,6 +1187,11 @@ class SFBAudioEngineManager: NSObject, ObservableObject, AudioPlayer.Delegate {
 
     func pause() {
         print("⏸️ SFBAudioEngineManager.pause() called")
+        if let stream = yeStream {
+            stream.pause()
+            isPlaying = false
+            return
+        }
 
         // Pause the audio player
         audioPlayer?.pause()
@@ -1186,6 +1218,12 @@ class SFBAudioEngineManager: NSObject, ObservableObject, AudioPlayer.Delegate {
     /// already stopped the engine by the time the notification arrives, so
     /// doing so aborts the app (App Store crash group on 1.2.2).
     func stopEngineForInterruption() {
+        if let stream = yeStream {
+            // AVPlayer si ferma da solo per l'interruzione; resta caricato per riprendere.
+            stream.pause()
+            isPlaying = false
+            return
+        }
         resetPlaybackStallDetection()
 
         // `stop()`, not `pause()`.
@@ -1224,12 +1262,13 @@ class SFBAudioEngineManager: NSObject, ObservableObject, AudioPlayer.Delegate {
     ///
     /// False after `stopEngineForInterruption()`, which releases the engine
     /// entirely so another app can take the route.
-    var hasLoadedDecoder: Bool { loadedDecoder != nil }
+    var hasLoadedDecoder: Bool { loadedDecoder != nil || yeStream != nil }
     /// The file whose decoder is enqueued, so a superseded load can tell its
     /// own decoder from the one a newer load put on the shared player.
-    var loadedURL: URL? { loadedDecoder == nil ? nil : currentTrack?.url }
+    var loadedURL: URL? { yeStream != nil ? yeStreamURL : (loadedDecoder == nil ? nil : currentTrack?.url) }
 
     func stop() {
+        yeTeardownStream()
         hasReportedEndOfAudio = true
         gaplessNext = nil
         successorLevelling.clear()
@@ -1249,6 +1288,12 @@ class SFBAudioEngineManager: NSObject, ObservableObject, AudioPlayer.Delegate {
     }
 
     func seek(to time: TimeInterval) throws {
+        if let stream = yeStream {
+            let target = max(0, duration > 0 ? min(time, duration) : time)
+            stream.seek(to: CMTime(seconds: target, preferredTimescale: 600), toleranceBefore: .zero, toleranceAfter: .zero)
+            currentTime = target
+            return
+        }
         guard let player = audioPlayer, let track = currentTrack else {
             print("❌ No audio player or track available for seeking")
             throw NSError(domain: "SFBAudioEngineManager", code: 4, userInfo: [
@@ -1473,6 +1518,7 @@ class SFBAudioEngineManager: NSObject, ObservableObject, AudioPlayer.Delegate {
 
     /// Update EQ settings from EQManager (applies to native SFBAudioEngine EQ)
     func updateEQSettings() {
+        guard yeStream == nil else { return }
         // Enabling EQ during an already-playing track used to do nothing at
         // all: attachEqualizerToEngine only runs at load time and bails unless
         // EQ was already on, so no node existed, and applySFBEQSettings
@@ -2109,4 +2155,108 @@ class SFBAudioEngineManager: NSObject, ObservableObject, AudioPlayer.Delegate {
         }
     }
 
+}
+
+
+// MARK: - Ye Player: streaming dei brani del tracker
+
+extension SFBAudioEngineManager {
+    /// Prepara lo streaming di [url]: aspetta solo che AVPlayer conosca il file (durata),
+    /// non che sia scaricato. Il player parte con play().
+    fileprivate func yeLoadStream(_ url: URL) async throws {
+        hasReportedEndOfAudio = true
+        gaplessNext = nil
+        audioPlayer?.stop()
+        cleanupEqualizer()
+        loadedDecoder = nil
+        hasConfiguredSessionForLoadedDecoder = false
+        updateTimer?.invalidate()
+        updateTimer = nil
+        yeTeardownStream()
+        isPlaying = false
+        currentTime = 0
+
+        let asset = AVURLAsset(url: url, options: [AVURLAssetPreferPreciseDurationAndTimingKey: false])
+        let item = AVPlayerItem(asset: asset)
+        // Parte appena ha qualche secondo, poi continua a riempire il buffer in background.
+        item.preferredForwardBufferDuration = 0
+        let player = AVPlayer(playerItem: item)
+        player.automaticallyWaitsToMinimizeStalling = true
+        player.volume = min(max(levellingGain, 0), 1)
+        yeStream = player
+        yeStreamURL = url
+
+        // Durata dal file, con un limite: se il server non risponde in fretta è un errore vero.
+        let seconds = try await withThrowingTaskGroup(of: Double.self) { group in
+            group.addTask { try await asset.load(.duration).seconds }
+            group.addTask {
+                try await Task.sleep(for: .seconds(20))
+                throw URLError(.timedOut)
+            }
+            defer { group.cancelAll() }
+            return try await group.next() ?? 0
+        }
+        try Task.checkCancellation()
+        guard yeStream === player else { throw CancellationError() }
+        duration = seconds.isFinite ? seconds : 0
+
+        let center = NotificationCenter.default
+        yeStreamObservers.append(center.addObserver(
+            forName: AVPlayerItem.didPlayToEndTimeNotification, object: item, queue: .main
+        ) { [weak self] _ in
+            MainActor.assumeIsolated {
+                guard let self, self.yeStream === player, !self.hasReportedEndOfAudio else { return }
+                self.hasReportedEndOfAudio = true
+                self.currentTime = self.duration
+                self.isPlaying = false
+                self.onPlaybackEnded?()
+            }
+        })
+        yeStreamObservers.append(center.addObserver(
+            forName: AVPlayerItem.failedToPlayToEndTimeNotification, object: item, queue: .main
+        ) { [weak self] note in
+            let message = (note.userInfo?[AVPlayerItemFailedToPlayToEndTimeErrorKey] as? Error)?
+                .localizedDescription ?? "Streaming interrotto"
+            MainActor.assumeIsolated {
+                guard let self, self.yeStream === player else { return }
+                self.isPlaying = false
+                self.onPlaybackFailed?(NSError(domain: "YeStream", code: 1, userInfo: [
+                    NSLocalizedDescriptionKey: message
+                ]))
+            }
+        })
+        yeStreamTimeObserver = player.addPeriodicTimeObserver(
+            forInterval: CMTime(seconds: 0.1, preferredTimescale: 600), queue: .main
+        ) { [weak self] time in
+            MainActor.assumeIsolated {
+                guard let self, self.yeStream === player, time.seconds.isFinite else { return }
+                self.currentTime = self.duration > 0 ? min(time.seconds, self.duration) : time.seconds
+            }
+        }
+        print("📡 Streaming pronto: \(url.lastPathComponent) (\(Int(duration))s)")
+    }
+
+    fileprivate func yePlayStream() throws {
+        guard let stream = yeStream else { return }
+        let session = AVAudioSession.sharedInstance()
+        if session.category != .playback {
+            try session.setCategory(.playback, mode: .default, options: [.allowBluetoothA2DP])
+        }
+        try session.setActive(true)
+        hasReportedEndOfAudio = false
+        stream.play()
+        isPlaying = true
+    }
+
+    fileprivate func yeTeardownStream() {
+        guard let stream = yeStream else { return }
+        stream.pause()
+        if let observer = yeStreamTimeObserver { stream.removeTimeObserver(observer) }
+        yeStreamTimeObserver = nil
+        yeStreamObservers.forEach { NotificationCenter.default.removeObserver($0) }
+        yeStreamObservers = []
+        stream.replaceCurrentItem(with: nil)
+        yeStream = nil
+        yeStreamURL = nil
+    }
 }

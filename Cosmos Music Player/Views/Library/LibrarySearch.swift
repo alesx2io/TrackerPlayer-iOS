@@ -125,11 +125,29 @@ extension View {
         searchable(
             text: Binding(get: { state.text }, set: { state.text = $0 }),
             isPresented: Binding(get: { state.isPresented }, set: { state.isPresented = $0 }),
-            placement: .navigationBarDrawer(displayMode: .automatic),
+            // iOS 26: una lente nella barra in alto che si apre nel campo (una sola ricerca).
+            placement: Self.yeSearchPlacement,
             prompt: prompt
         )
         .autocorrectionDisabled()
         .textInputAutocapitalization(.never)
+        .yeSingleSearch()
+    }
+
+    static var yeSearchPlacement: SearchFieldPlacement {
+        if #available(iOS 26.0, *) { return .toolbar }
+        return .navigationBarDrawer(displayMode: .automatic)
+    }
+
+    /// Ye Player: su iOS 26 la ricerca diventa una sola lente nella barra che si apre nel campo
+    /// (comportamento di sistema), invece di campo sotto il titolo più lente separata.
+    @ViewBuilder
+    func yeSingleSearch() -> some View {
+        if #available(iOS 26.0, *) {
+            searchToolbarBehavior(.minimize)
+        } else {
+            self
+        }
     }
 }
 
@@ -142,10 +160,15 @@ struct LibrarySearchButton: View {
     @ObservedObject var state: LibrarySearchState
 
     var body: some View {
-        Button {
-            state.isPresented = true
-        } label: {
-            Label(Localized.search, systemImage: "magnifyingglass")
+        // Su iOS 26 la lente la mette già il sistema (yeSingleSearch): una seconda sarebbe un doppione.
+        if #available(iOS 26.0, *) {
+            EmptyView()
+        } else {
+            Button {
+                state.isPresented = true
+            } label: {
+                Label(Localized.search, systemImage: "magnifyingglass")
+            }
         }
     }
 }

@@ -2,6 +2,92 @@
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <plist version="1.0">
 <dict>
+	<key>%lld brani</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@b@</string>
+		<key>b</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>lld</string>
+			<key>one</key>
+			<string>%lld brano</string>
+			<key>other</key>
+			<string>%lld brani</string>
+		</dict>
+	</dict>
+	<key>%lld brani · %lld riproducibili</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@b@ · %lld riproducibili</string>
+		<key>b</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>lld</string>
+			<key>one</key>
+			<string>%lld brano</string>
+			<key>other</key>
+			<string>%lld brani</string>
+		</dict>
+	</dict>
+	<key>%lld ere · %lld brani</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@e@ · %#@b@</string>
+		<key>b</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>lld</string>
+			<key>one</key>
+			<string>%lld brano</string>
+			<key>other</key>
+			<string>%lld brani</string>
+		</dict>
+		<key>e</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>lld</string>
+			<key>one</key>
+			<string>%lld era</string>
+			<key>other</key>
+			<string>%lld ere</string>
+		</dict>
+	</dict>
+	<key>%lld ere · %lld brani · %lld riproducibili</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@e@ · %#@b@ · %lld riproducibili</string>
+		<key>b</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>lld</string>
+			<key>one</key>
+			<string>%lld brano</string>
+			<key>other</key>
+			<string>%lld brani</string>
+		</dict>
+		<key>e</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>lld</string>
+			<key>one</key>
+			<string>%lld era</string>
+			<key>other</key>
+			<string>%lld ere</string>
+		</dict>
+	</dict>
 	<key>Cosmos will stop playing in %lld minutes.</key>
 	<dict>
 		<key>NSStringLocalizedFormatKey</key>

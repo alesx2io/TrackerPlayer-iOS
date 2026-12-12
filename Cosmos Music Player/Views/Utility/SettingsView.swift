@@ -34,6 +34,8 @@ struct SettingsView: View {
     @State private var donatedButtonFrame: CGRect = .zero
     @State private var heartBurstOrigin: CGPoint?
     @Environment(\.openURL) private var openURL
+    /// Ye Player: ricerca tra le impostazioni.
+    @State private var settingsQuery = ""
     #if DEBUG
     @State private var debugPage: String?
     #endif
@@ -55,6 +57,9 @@ struct SettingsView: View {
     var body: some View {
         NavigationStack {
             Form {
+                if !settingsQuery.trimmingCharacters(in: .whitespaces).isEmpty {
+                    settingsSearchResults
+                } else {
                 // One row per area, as in the system Settings: the single
                 // long page had grown to sixteen sections.
                 YeSettingsSections {
@@ -74,8 +79,8 @@ struct SettingsView: View {
 
                 Section(Localized.information) {
                     LabeledContent(Localized.version, value: Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? Localized.unknown)
-                    // Licenza GPLv3: Ye Player è basato su Cosmos Music Player.
-                    if let url = URL(string: "https://github.com/clquwu/Cosmos-Music-Player") {
+                    // Licenza GPLv3: il codice di Ye Player (fork di Cosmos Music Player, con i crediti).
+                    if let url = URL(string: "https://github.com/alesx2io/TrackerPlayer") {
                         Link(destination: url) {
                             HStack {
                                 Text("Licenza e codice sorgente (GPLv3)")
@@ -94,7 +99,10 @@ struct SettingsView: View {
                     NavigationLink("Mix Diagnostics") { MixDebugView() }
                 }
                 #endif
+                }
             }
+            .searchable(text: $settingsQuery, placement: .navigationBarDrawer(displayMode: .always), prompt: Text("Cerca nelle impostazioni"))
+            .autocorrectionDisabled()
             .navigationTitle(Localized.settings)
             .navigationBarTitleDisplayMode(.inline)
             .yeOptionalBackdrop(.settings)
@@ -524,6 +532,50 @@ struct SettingsView: View {
 
     /// A row opening one of the pages: a coloured icon, the page's name and
     /// what is on it.
+    /// Le pagine trovate dalla ricerca: per titolo e per quello che contengono, in italiano e inglese.
+    @ViewBuilder
+    private var settingsSearchResults: some View {
+        let q = settingsQuery
+        let hits = SettingsSearchEntry.all.filter { yeMatches(q, String(localized: $0.title), $0.keywords) }
+        if hits.isEmpty {
+            Section {
+                ContentUnavailableView.search(text: q)
+            }
+        } else {
+            Section {
+                ForEach(hits) { entry in
+                    pageLink(String(localized: entry.title), detail: entry.detail, systemImage: entry.icon, color: entry.color) {
+                        destination(for: entry.page)
+                    }
+                }
+            }
+        }
+    }
+
+    @ViewBuilder
+    private func destination(for page: SettingsSearchEntry.Page) -> some View {
+        switch page {
+        case .appearance: appearancePage
+        case .bars: YeBarsSettingsPage()
+        case .tabs: YeTabsSettingsPage()
+        case .sections: YeSectionsSettingsPage()
+        case .player: YePlayerButtonsPage()
+        case .icon: YeIconSettingsPage()
+        case .photo: YePhotoThemePage()
+        case .discord: YeDiscordSettingsPage()
+        case .search:
+            Form { Section { YeFolderSearchSettings() } }
+                .navigationTitle("Ricerca")
+                .navigationBarTitleDisplayMode(.inline)
+        case .downloads: YeDownloadsSettingsPage()
+        case .cache: YeCacheSettingsPage()
+        case .updates: YeUpdatesSettingsPage()
+        case .playback: playbackPage
+        case .eq: EQSettingsView()
+        case .library: libraryPage
+        }
+    }
+
     private func pageLink<Destination: View>(
         _ title: String,
         detail: String,
@@ -673,4 +725,56 @@ struct SettingsView: View {
 
 #Preview {
     SettingsView()
+}
+
+
+/// Una voce trovabile con la ricerca nelle impostazioni.
+private struct SettingsSearchEntry: Identifiable {
+    enum Page { case appearance, bars, tabs, sections, player, icon, photo, discord, search, downloads, cache, updates, playback, eq, library }
+    let page: Page
+    let title: String.LocalizationValue
+    let detail: String
+    let icon: String
+    let color: Color
+    /// Parole che rimandano a questa pagina, in italiano e in inglese.
+    let keywords: String
+    var id: String { "\(page)" }
+
+    init(_ page: Page, _ title: String.LocalizationValue, _ detail: String.LocalizationValue, _ icon: String, _ color: Color, _ keywords: String) {
+        self.page = page; self.title = title; self.detail = String(localized: detail)
+        self.icon = icon; self.color = color; self.keywords = keywords
+    }
+
+    static let all: [SettingsSearchEntry] = [
+        .init(.appearance, "Aspetto", "Colori, sfondo animato, foto, icona", "paintbrush.fill", .indigo,
+              "tema chiaro scuro colore colori accento sfondo animato halo animazioni pagina era player sfondo appearance theme light dark color accent background animation"),
+        .init(.bars, "Barre e Liquid Glass", "Stile Apple Music, vetro per elemento", "rectangle.on.rectangle", .blue,
+              "vetro glass trasparenza intensità barra schede mini player pulsanti liquid bars transparency"),
+        .init(.tabs, "Schede", "Mostra, nascondi, solo icone, ricerca", "dock.rectangle", .teal,
+              "schede home libreria nomi icone selettore sezioni compatto copertine riga didascalie aggiungi tabs library labels selector compact"),
+        .init(.sections, "Sezioni del tracker", "Ordine e sezioni nascoste", "list.bullet.rectangle", .orange,
+              "sezioni ordine nascondi unreleased best of recent released special grails sections order hide"),
+        .init(.player, "Player", "Pulsanti da mostrare o nascondere", "play.circle.fill", .pink,
+              "pulsanti airplay uscita audio mi piace scarica playlist originale testi timer qualità formato bitrate frequenza bit barra avanzamento progresso buttons like download lyrics sleep quality progress bar"),
+        .init(.icon, "Icona dell'app", "Chiara, scura, trasparente", "app.badge.fill", .purple,
+              "icona app chiara scura trasparente tinta icon light dark clear tinted"),
+        .init(.photo, "Tema dalla foto", "Una tua foto come sfondo", "photo.fill", .mint,
+              "foto immagine sfondo prospettiva photo picture background wallpaper parallax"),
+        .init(.discord, "Discord", "«In ascolto su Ye Player» nel tuo stato", "bubble.left.and.bubble.right.fill", .indigo,
+              "discord stato presenza ascolto rich presence status listening"),
+        .init(.search, "Ricerca", "Ricerca in album, playlist, piaciuti, download", "magnifyingglass", .indigo,
+              "ricerca cerca lente album playlist piaciuti download search"),
+        .init(.downloads, "Download", "Brani scaricati per l'ascolto offline", "arrow.down.circle.fill", .green,
+              "download scaricati offline wifi rete cellulare elimina downloads delete"),
+        .init(.cache, "Spazio e cache", "Quanto occupa la cache, e svuotala", "internaldrive.fill", .gray,
+              "spazio cache memoria svuota archiviazione storage clear space"),
+        .init(.updates, "Aggiornamenti", "Controlla, scarica, SideStore e AltStore", "arrow.down.app.fill", .orange,
+              "aggiornamenti versione nuova scarica ipa sidestore altstore source updates version"),
+        .init(.playback, "Riproduzione", "Equalizzatore, volume, testi, CarPlay", "play.fill", .pink,
+              "riproduzione equalizzatore volume normalizzazione livellamento replaygain dsd testi lyrics timer carplay coda playback equalizer loudness queue"),
+        .init(.eq, "Equalizzatore", "Bande e preset", "slider.vertical.3", .pink,
+              "equalizzatore eq bassi alti preset bande equalizer bass treble"),
+        .init(.library, "Libreria", "Cartelle, artisti, playlist automatiche", "music.note.list", .orange,
+              "libreria cartelle scansione artisti virgola elimina playlist library folders scan artists"),
+    ]
 }

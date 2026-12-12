@@ -1569,7 +1569,8 @@ class PlayerEngine: NSObject, ObservableObject {
 
     private func handleCarPlayTakeoverIfNeeded() {
         guard sfbAudioManager.isCarPlayEnvironment,
-              usingSFBEngine else { return }
+              usingSFBEngine,
+              !sfbAudioManager.isStreaming else { return }
 
         print("🚗 CarPlay took over while SFBAudioEngine was playing - playback has stopped")
         let strandedTrack = currentTrack
@@ -2689,26 +2690,61 @@ class PlayerEngine: NSObject, ObservableObject {
             // with the transport frozen on the previous track. Between the two
             // waits an unreachable file used to take well over a minute to say
             // anything at all.
-            // Ye Player: i brani del tracker si scaricano in cache prima di aprirli.
-            try await YeTrackerStore.shared.ensureDownloaded(url)
-            try await cloudDownloadManager.ensureLocal(
-                url,
-                downloadTimeout: Self.inlineCloudDownloadTimeout
-            )
-            guard isCurrentLoad(generation) else { return false }
+            // Ye Player: un brano del tracker già in cache si apre come file locale (EQ,
+            // passaggio senza pause). Se non c'è ancora, parte subito in streaming e il file
+            // completo non si aspetta: i brani successivi della coda vengono prescaricati.
+            var yeStreamRemote: URL?
+            let yeStreamable: Set<String> = ["mp3", "m4a", "aac", "wav", "flac", "aif", "aiff", "caf", "alac", "mp4"]
+            if YeTrackerStore.isTrackerPath(url.path), !FileManager.default.fileExists(atPath: url.path) {
+                if yeStreamable.contains(url.pathExtension.lowercased()) {
+                    yeStreamRemote = await YeTrackerStore.shared.remoteURL(
+                        for: (url.lastPathComponent as NSString).deletingPathExtension
+                    )
+                }
+                guard isCurrentLoad(generation) else { return false }
+                if yeStreamRemote == nil {
+                    try await YeTrackerStore.shared.ensureDownloaded(url)
+                }
+            }
 
-            // Remove file protection to prevent background stalls
-            try? FileManager.default.setAttributes([.protectionKey: FileProtectionType.none],
-                                                   ofItemAtPath: url.path)
+            if yeStreamRemote == nil {
+                try await cloudDownloadManager.ensureLocal(
+                    url,
+                    downloadTimeout: Self.inlineCloudDownloadTimeout
+                )
+                guard isCurrentLoad(generation) else { return false }
 
-            guard FileManager.default.fileExists(atPath: url.path) else {
-                throw PlayerError.fileNotFound
+                // Remove file protection to prevent background stalls
+                try? FileManager.default.setAttributes([.protectionKey: FileProtectionType.none],
+                                                       ofItemAtPath: url.path)
+
+                guard FileManager.default.fileExists(atPath: url.path) else {
+                    throw PlayerError.fileNotFound
+                }
             }
 
             // Remember whether the PREVIOUS track played through SFBAudioEngine -
             // the session/engine reset below is only needed for that switch
             let wasUsingSFBEngine = usingSFBEngine
 
+            if let remote = yeStreamRemote {
+                print("📡 Streaming dal tracker: \(track.title)")
+                stopNativeEngineForSFBHandover()
+                try await sfbAudioManager.load(url: remote)
+                guard isCurrentLoad(generation) else {
+                    if sfbAudioManager.loadedURL == remote,
+                       !playbackIdentity(currentTrack?.stableId, matches: track.stableId) {
+                        sfbAudioManager.stop()
+                    }
+                    return false
+                }
+                usingSFBEngine = true
+                audioFile = nil
+                duration = sfbAudioManager.duration > 0
+                    ? sfbAudioManager.duration
+                    : Double(track.durationMs ?? 0) / 1000
+                isPlaying = false
+            } else
             // Check if SFBAudioEngine can handle this format
             if SFBAudioEngineManager.canHandle(url: url) {
                 print("🚀 PlayerEngine delegating to SFBAudioEngine: \(url.lastPathComponent)")
@@ -2880,6 +2916,7 @@ class PlayerEngine: NSObject, ObservableObject {
             // the manager still exposed `loadAndPlay(url:)`.
             playbackState = .stopped
             isLoadingTrack = false
+            yePrefetchUpcoming()
             return true
 
         } catch is CancellationError {
@@ -4209,6 +4246,26 @@ class PlayerEngine: NSObject, ObservableObject {
         // Start background monitoring when we schedule a segment
         startBackgroundMonitoring()
         return true
+    }
+
+    /// Ye Player: prescarica il prossimo brano del tracker della coda (uno solo, per non pesare
+    /// sul server). Quando è pronto, lo prepara per il passaggio senza pause.
+    private func yePrefetchUpcoming() {
+        guard !playbackQueue.isEmpty else { return }
+        var urls: [URL] = []
+        var index = currentIndex
+        for _ in 0..<1 {
+            if index < playbackQueue.count - 1 { index += 1 }
+            else if isRepeating { index = 0 } else { break }
+            guard playbackQueue.indices.contains(index) else { break }
+            urls.append(DatabaseManager.localFileURL(forStoredPath: playbackQueue[index].path))
+        }
+        guard !urls.isEmpty else { return }
+        Task {
+            await YeTrackerStore.shared.prefetch(urls) { _ in
+                Task { @MainActor [weak self] in self?.preloadAndScheduleNextIfNeeded() }
+            }
+        }
     }
 
     private func nextPlayableIndexForPreload() -> Int? {
