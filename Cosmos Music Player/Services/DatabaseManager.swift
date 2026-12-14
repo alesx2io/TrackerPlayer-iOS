@@ -1045,6 +1045,18 @@ class DatabaseManager: @unchecked Sendable {
         }
     }
 
+    /// Ye Player: many tracks in ONE write transaction (same per-track logic as
+    /// `upsertTrack(_:)`). Queuing a tracker era used one transaction per song.
+    func upsertTracks(_ tracks: [Track]) throws {
+        guard !tracks.isEmpty else { return }
+        defer { invalidateArtistDisplayNameCache() }
+        try write { db in
+            for track in tracks {
+                try self.upsertTrack(track, in: db)
+            }
+        }
+    }
+
     /// Commits a parsed track and every relationship represented by the same
     /// metadata snapshot as one unit. If suspension or any write error lands in
     /// the middle, the fingerprint row rolls back with the link tables, so the

@@ -132,6 +132,15 @@ actor YeTrackerStore {
     }
 
     /// La copertina dell'era in cache (le immagini di yetracker.cc pesano ~2,5 MB).
+    /// La copertina se è già in cache, senza scaricarla.
+    nonisolated static func cachedCover(for remote: String?) -> URL? {
+        guard let remote, let url = URL(string: remote) else { return nil }
+        let name = url.lastPathComponent.filter { $0.isLetter || $0.isNumber }
+        guard !name.isEmpty else { return nil }
+        let local = coverDirectory.appendingPathComponent(name + ".img")
+        return FileManager.default.fileExists(atPath: local.path) ? local : nil
+    }
+
     func cover(for remote: String?) async -> URL? {
         guard let remote, let url = URL(string: remote) else { return nil }
         // Gli URL sono del tipo https://yetracker.cc/img/<hash>: il nome finale è già stabile.

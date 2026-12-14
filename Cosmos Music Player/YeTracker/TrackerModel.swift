@@ -77,7 +77,7 @@ final class TrackerModel {
             defer { preparing = nil }
             do {
                 let library = try await Task.detached(priority: .userInitiated) {
-                    try await YeTrackerLibrary.tracks(for: queueItems)
+                    try await YeTrackerLibrary.tracks(for: queueItems, startIndex: startIndex)
                 }.value
                 guard library.indices.contains(startIndex) else { return }
                 await AppCoordinator.shared.playTrack(library[startIndex], queue: library)
