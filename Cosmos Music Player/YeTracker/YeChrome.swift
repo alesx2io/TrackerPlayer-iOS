@@ -27,7 +27,14 @@ struct YeAccessoryPlayer: View {
                             .modifier(YeTransitionSource(namespace: transitionNamespace))
                         VStack(alignment: .leading, spacing: 0) {
                             Text(track.title).font(.subheadline.weight(.semibold)).lineLimit(1)
-                            if let artist, !artist.isEmpty {
+                            // Un brano che non parte lo dice qui (il mini player di Cosmos aveva
+                            // un banner, questo nella barra di iOS 26 no): al posto dell'artista.
+                            if let message = engine.playbackErrorMessage {
+                                Label(message, systemImage: "exclamationmark.triangle.fill")
+                                    .font(.caption)
+                                    .foregroundStyle(.orange)
+                                    .lineLimit(1)
+                            } else if let artist, !artist.isEmpty {
                                 Text(artist).font(.caption).foregroundStyle(.secondary).lineLimit(1)
                             }
                         }

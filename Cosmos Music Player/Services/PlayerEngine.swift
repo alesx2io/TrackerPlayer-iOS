@@ -252,6 +252,10 @@ class PlayerEngine: NSObject, ObservableObject {
     /// landed. The track is fine and will play shortly, so the auto-advance
     /// must not treat it as unplayable and wander off to another song.
     private var lastLoadFailureWasTransient = false
+    /// Ye Player: set when the last load failed because the network or the
+    /// tracker server did not answer. Every other song of the queue would fail
+    /// the same way, so the auto-advance stops instead of trying them all.
+    private var lastLoadFailureWasNetwork = false
     /// Latches for the whole of an end-of-track transition.
     ///
     /// `handleTrackEnd()` used to guard on `isLoadingTrack` alone, but
@@ -2336,6 +2340,7 @@ class PlayerEngine: NSObject, ObservableObject {
             cancelPendingCloudPlayback()
         }
         lastLoadFailureWasTransient = false
+        lastLoadFailureWasNetwork = false
         playbackErrorMessage = nil
         loadGeneration &+= 1
         let generation = loadGeneration
@@ -2385,6 +2390,7 @@ class PlayerEngine: NSObject, ObservableObject {
             usingSFBEngine = false
             audioFile = nil
             lastLoadFailureWasTransient = false
+            lastLoadFailureWasNetwork = false
         }
 
         return playbackIntentGeneration
@@ -2408,7 +2414,7 @@ class PlayerEngine: NSObject, ObservableObject {
     /// native-format track, or play this one from the phone.
     private func loadFailureMessage(for track: Track) -> String {
         guard isRefusedByCurrentRoute(track) else {
-            return Localized.playbackTrackUnavailable
+            return queueFailureMessage
         }
         return Localized.playbackFormatNeedsPhone
     }
@@ -2935,6 +2941,9 @@ class PlayerEngine: NSObject, ObservableObject {
                 // never play from one whose bytes are simply still arriving.
                 if case CloudDownloadError.downloadPending = error {
                     lastLoadFailureWasTransient = true
+                }
+                if yeIsNetworkError(error) {
+                    lastLoadFailureWasNetwork = true
                 }
                 // The file is gone (deleted from iCloud Drive / Files): have
                 // the deletion monitor confirm and drop the ghost row now,
@@ -4889,7 +4898,8 @@ class PlayerEngine: NSObject, ObservableObject {
         sfbAudioManager.stop()
         usingSFBEngine = false
         audioFile = nil
-        reportPlaybackFailure(Localized.playbackTrackUnavailable)
+        // Ye Player: a stream that breaks because of the network is not an unplayable file.
+        reportPlaybackFailure(yeIsNetworkError(error) ? Localized.playbackTrackerUnreachable : Localized.playbackTrackUnavailable)
     }
 
     // MARK: - Index Normalization Helper
@@ -4910,6 +4920,14 @@ class PlayerEngine: NSObject, ObservableObject {
         case superseded
     }
 
+    /// Ye Player: failed loads (not route refusals) after which the walk stops.
+    private static let maxFailedLoadsPerWalk = 5
+
+    /// The message for a walk that found nothing playable.
+    private var queueFailureMessage: String {
+        lastLoadFailureWasNetwork ? Localized.playbackTrackerUnreachable : Localized.playbackTrackUnavailable
+    }
+
     private func loadFirstPlayableTrack(
         from startIndex: Int,
         step: Int,
@@ -4922,6 +4940,7 @@ class PlayerEngine: NSObject, ObservableObject {
 
         var candidate = startIndex
         var attempts = 0
+        var failedLoads = 0
         // Bounded by the queue as it was when the walk began. The live queue is
         // re-read every iteration (below), so this is only a loop guard.
         //
@@ -5027,6 +5046,18 @@ class PlayerEngine: NSObject, ObservableObject {
                     autoplay: autoplayWhenDownloadCompletes
                 )
                 return .pendingDownload
+            }
+
+            // Ye Player: with the tracker server down every song fails the same
+            // way; stop at the first one instead of requesting the whole queue.
+            if lastLoadFailureWasNetwork {
+                print("⛔️ Network error loading \(track.title) - not trying the rest of the queue")
+                return .exhausted
+            }
+            failedLoads += 1
+            if failedLoads >= Self.maxFailedLoadsPerWalk {
+                print("⛔️ \(failedLoads) tracks in a row would not load - stopping")
+                return .exhausted
             }
 
             print("⏭️ Skipping unplayable track: \(track.title)")
@@ -5191,7 +5222,7 @@ class PlayerEngine: NSObject, ObservableObject {
                 // Opus/Vorbis/DSD track while CarPlay is connected, which
                 // SFBAudioEngineManager refuses to load - simply did not play
                 // and never said why.
-                reportPlaybackFailure(Localized.playbackTrackUnavailable)
+                reportPlaybackFailure(queueFailureMessage)
             }
             return
         }
@@ -5272,7 +5303,7 @@ class PlayerEngine: NSObject, ObservableObject {
             // Every remaining entry refused to load. This is not the ordinary
             // end of the queue - that is handled above - so say so rather than
             // stopping silently.
-            stopAndReportPlaybackFailure(Localized.playbackTrackUnavailable)
+            stopAndReportPlaybackFailure(queueFailureMessage)
             return
         }
 
@@ -5338,7 +5369,7 @@ class PlayerEngine: NSObject, ObservableObject {
             // Every remaining entry refused to load. This is not the ordinary
             // end of the queue - that is handled above - so say so rather than
             // stopping silently.
-            stopAndReportPlaybackFailure(Localized.playbackTrackUnavailable)
+            stopAndReportPlaybackFailure(queueFailureMessage)
             return
         }
 
@@ -5731,7 +5762,7 @@ class PlayerEngine: NSObject, ObservableObject {
                 schedulePendingCloudPlayback(t, autoplay: true)
             } else {
                 print("⛔️ Looped track is no longer playable - stopping")
-                stopAndReportPlaybackFailure(Localized.playbackTrackUnavailable)
+                stopAndReportPlaybackFailure(queueFailureMessage)
             }
             return
         }
@@ -5754,7 +5785,7 @@ class PlayerEngine: NSObject, ObservableObject {
                 // Nothing left in the queue would load, which is a failure
                 // rather than a natural end - report it instead of just
                 // falling silent mid-album.
-                stopAndReportPlaybackFailure(Localized.playbackTrackUnavailable)
+                stopAndReportPlaybackFailure(queueFailureMessage)
             case .pendingDownload, .superseded:
                 break
             }
@@ -5779,7 +5810,7 @@ class PlayerEngine: NSObject, ObservableObject {
                 // Nothing left in the queue would load, which is a failure
                 // rather than a natural end - report it instead of just
                 // falling silent mid-album.
-                stopAndReportPlaybackFailure(Localized.playbackTrackUnavailable)
+                stopAndReportPlaybackFailure(queueFailureMessage)
             case .pendingDownload, .superseded:
                 break
             }

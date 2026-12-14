@@ -153,3 +153,30 @@ actor YeTrackerStore {
         return FileManager.default.fileExists(atPath: local.path) ? local : nil
     }
 }
+
+/// Ye Player: true se l'errore viene dalla rete (nessuna connessione, server che non risponde,
+/// TLS, tempo scaduto), anche quando AVFoundation lo incapsula in un suo errore.
+nonisolated func yeIsNetworkError(_ error: Error) -> Bool {
+    var current: NSError? = error as NSError
+    var depth = 0
+    while let e = current, depth < 6 {
+        if e.domain == NSURLErrorDomain {
+            switch e.code {
+            case NSURLErrorNotConnectedToInternet, NSURLErrorTimedOut, NSURLErrorCannotFindHost,
+                 NSURLErrorCannotConnectToHost, NSURLErrorNetworkConnectionLost, NSURLErrorDNSLookupFailed,
+                 NSURLErrorSecureConnectionFailed, NSURLErrorServerCertificateUntrusted,
+                 NSURLErrorServerCertificateHasBadDate, NSURLErrorServerCertificateHasUnknownRoot,
+                 NSURLErrorServerCertificateNotYetValid, NSURLErrorBadServerResponse,
+                 NSURLErrorCannotLoadFromNetwork, NSURLErrorInternationalRoamingOff,
+                 NSURLErrorDataNotAllowed:
+                return true
+            default:
+                break
+            }
+        }
+        if e.domain == (kCFErrorDomainCFNetwork as String) { return true }
+        current = e.userInfo[NSUnderlyingErrorKey] as? NSError
+        depth += 1
+    }
+    return false
+}

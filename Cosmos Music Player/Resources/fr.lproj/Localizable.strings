@@ -406,6 +406,7 @@
 "scan_manual_only" = "Manuelle uniquement";
 
 /* Playback failures the user can act on */
+"playback_tracker_unreachable" = "The tracker server is not responding. Check your connection or try again later.";
 "playback_track_unavailable" = "Impossible de lire ce morceau. Le fichier a peut-être été déplacé ou supprimé.";
 "playback_download_stalled" = "Téléchargement interrompu. Vérifiez votre connexion et réessayez.";
 "playback_audio_unavailable" = "La sortie audio est temporairement indisponible. Vérifiez votre connexion et réessayez.";

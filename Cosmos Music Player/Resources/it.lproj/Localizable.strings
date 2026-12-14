@@ -400,6 +400,7 @@
 "scan_manual_only" = "Solo manuale";
 
 /* Playback failures the user can act on */
+"playback_tracker_unreachable" = "Il server del tracker non risponde. Controlla la connessione o riprova più tardi.";
 "playback_track_unavailable" = "Impossibile riprodurre il brano. Il file potrebbe essere stato spostato o rimosso.";
 "playback_download_stalled" = "Download bloccato. Controlla la connessione e riprova.";
 "playback_audio_unavailable" = "L'uscita audio non è disponibile al momento. Controlla la connessione e riprova.";

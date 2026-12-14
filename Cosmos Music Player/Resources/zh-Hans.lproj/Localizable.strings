@@ -405,6 +405,7 @@
 "scan_manual_only" = "仅手动";
 
 /* Playback failures the user can act on */
+"playback_tracker_unreachable" = "The tracker server is not responding. Check your connection or try again later.";
 "playback_track_unavailable" = "无法播放此曲目。文件可能已被移动或删除。";
 "playback_download_stalled" = "下载已停滞。请检查网络连接后重试。";
 "playback_audio_unavailable" = "音频输出暂时不可用。请检查连接后重试。";

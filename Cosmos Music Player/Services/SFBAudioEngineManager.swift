@@ -610,7 +610,7 @@ class SFBAudioEngineManager: NSObject, ObservableObject, AudioPlayer.Delegate {
     /// at once - a change of setting reaches the song that is playing.
     func setVolumeLevelling(_ gain: Float) {
         levellingGain = gain
-        yeStream?.volume = min(max(gain, 0), 1)
+        yeStream?.volume = min(max(gain, 0), 1) * YeTestMute.factor
         applyLevellingToMixer()
     }
 
@@ -2182,7 +2182,7 @@ extension SFBAudioEngineManager {
         item.preferredForwardBufferDuration = 0
         let player = AVPlayer(playerItem: item)
         player.automaticallyWaitsToMinimizeStalling = true
-        player.volume = min(max(levellingGain, 0), 1)
+        player.volume = min(max(levellingGain, 0), 1) * YeTestMute.factor
         yeStream = player
         yeStreamURL = url
 
@@ -2215,14 +2215,18 @@ extension SFBAudioEngineManager {
         yeStreamObservers.append(center.addObserver(
             forName: AVPlayerItem.failedToPlayToEndTimeNotification, object: item, queue: .main
         ) { [weak self] note in
-            let message = (note.userInfo?[AVPlayerItemFailedToPlayToEndTimeErrorKey] as? Error)?
-                .localizedDescription ?? "Streaming interrotto"
+            let failure = note.userInfo?[AVPlayerItemFailedToPlayToEndTimeErrorKey] as? Error
+            let message = failure?.localizedDescription ?? "Streaming interrotto"
+            // Rete o file: il motore sceglie il messaggio da qui (vedi yeIsNetworkError).
+            let isNetwork = failure.map(yeIsNetworkError) ?? true
             MainActor.assumeIsolated {
                 guard let self, self.yeStream === player else { return }
                 self.isPlaying = false
-                self.onPlaybackFailed?(NSError(domain: "YeStream", code: 1, userInfo: [
-                    NSLocalizedDescriptionKey: message
-                ]))
+                self.onPlaybackFailed?(NSError(
+                    domain: isNetwork ? NSURLErrorDomain : "YeStream",
+                    code: isNetwork ? NSURLErrorNetworkConnectionLost : 1,
+                    userInfo: [NSLocalizedDescriptionKey: message]
+                ))
             }
         })
         yeStreamTimeObserver = player.addPeriodicTimeObserver(

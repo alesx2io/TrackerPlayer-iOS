@@ -401,6 +401,7 @@
 "scan_manual_only" = "Только вручную";
 
 /* Playback failures the user can act on */
+"playback_tracker_unreachable" = "The tracker server is not responding. Check your connection or try again later.";
 "playback_track_unavailable" = "Не удалось воспроизвести этот трек. Возможно, файл перемещён или удалён.";
 "playback_download_stalled" = "Загрузка остановилась. Проверьте подключение и повторите попытку.";
 "playback_audio_unavailable" = "Аудиовыход временно недоступен. Проверьте подключение и повторите попытку.";

@@ -32,6 +32,7 @@ extension String {
 struct Localized {
     // MARK: - Playback failure strings
     static let playbackTrackUnavailable = "playback_track_unavailable".localized
+    static let playbackTrackerUnreachable = "playback_tracker_unreachable".localized
     static let playbackFormatNeedsPhone = "playback_format_needs_phone".localized
     static let playbackDownloadStalled = "playback_download_stalled".localized
     static let playbackAudioUnavailable = "playback_audio_unavailable".localized
