@@ -702,6 +702,14 @@ struct PlayerView: View {
                         playerEngine.play()
                     }
                 }
+                // Ye Player: in streaming, mentre arrivano i dati, una rotella al posto della pausa
+                // (il pulsante resta toccabile per mettere in pausa).
+                .opacity(playerEngine.isBuffering && playerEngine.isPlaying ? 0 : 1)
+                .overlay {
+                    if playerEngine.isBuffering && playerEngine.isPlaying {
+                        ProgressView().controlSize(.large).tint(.white).allowsHitTesting(false)
+                    }
+                }
 
                 Spacer(minLength: 0)
 

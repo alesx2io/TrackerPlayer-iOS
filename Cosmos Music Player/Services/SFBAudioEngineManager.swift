@@ -109,6 +109,9 @@ class SFBAudioEngineManager: NSObject, ObservableObject, AudioPlayer.Delegate {
     fileprivate var yeStreamURL: URL?
     fileprivate var yeStreamObservers: [NSObjectProtocol] = []
     fileprivate var yeStreamTimeObserver: Any?
+    fileprivate var yeStreamStatusObservation: NSKeyValueObservation?
+    /// Ye Player: lo streaming aspetta dati dalla rete (buffering). Il motore lo inoltra all'interfaccia.
+    var onStreamBufferingChanged: ((Bool) -> Void)?
     /// true mentre il brano attuale arriva in streaming (niente EQ né passaggio senza pause).
     var isStreaming: Bool { yeStream != nil }
     private var updateTimer: Timer?
@@ -2229,6 +2232,15 @@ extension SFBAudioEngineManager {
                 ))
             }
         })
+        // In attesa di dati (rete lenta): il player resta "in riproduzione" ma non si sente nulla.
+        yeStreamStatusObservation = player.observe(\.timeControlStatus, options: [.new]) { [weak self] observed, _ in
+            let waiting = observed.timeControlStatus == .waitingToPlayAtSpecifiedRate
+            let id = ObjectIdentifier(observed)
+            Task { @MainActor [weak self] in
+                guard let self, let current = self.yeStream, ObjectIdentifier(current) == id else { return }
+                self.onStreamBufferingChanged?(waiting)
+            }
+        }
         yeStreamTimeObserver = player.addPeriodicTimeObserver(
             forInterval: CMTime(seconds: 0.1, preferredTimescale: 600), queue: .main
         ) { [weak self] time in
@@ -2254,6 +2266,9 @@ extension SFBAudioEngineManager {
 
     fileprivate func yeTeardownStream() {
         guard let stream = yeStream else { return }
+        yeStreamStatusObservation?.invalidate()
+        yeStreamStatusObservation = nil
+        onStreamBufferingChanged?(false)
         stream.pause()
         if let observer = yeStreamTimeObserver { stream.removeTimeObserver(observer) }
         yeStreamTimeObserver = nil

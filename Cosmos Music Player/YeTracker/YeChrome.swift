@@ -49,9 +49,17 @@ struct YeAccessoryPlayer: View {
                     UIImpactFeedbackGenerator(style: .light).impactOccurred()
                     engine.isPlaying ? engine.pause() : engine.play()
                 } label: {
-                    Image(systemName: engine.isPlaying ? "pause.fill" : "play.fill")
-                        .font(.title3)
-                        .contentTransition(.symbolEffect(.replace))
+                    // In streaming, mentre arrivano i dati, una rotella al posto della pausa.
+                    Group {
+                        if engine.isBuffering && engine.isPlaying {
+                            // Stesso colore delle icone accanto, non il colore d'accento.
+                            ProgressView().tint(.primary)
+                        } else {
+                            Image(systemName: engine.isPlaying ? "pause.fill" : "play.fill")
+                                .font(.title3)
+                                .contentTransition(.symbolEffect(.replace))
+                        }
+                    }
                         .frame(width: 36, height: 36)
                         .contentShape(Rectangle())
                 }

@@ -137,6 +137,9 @@ class PlayerEngine: NSObject, ObservableObject {
     }
     @Published var duration: TimeInterval = 0
     @Published var playbackState: PlaybackState = .stopped
+    /// Ye Player: the current song is streaming and waiting for data (slow network).
+    /// The transport still says "playing"; the controls show a spinner instead.
+    @Published private(set) var isBuffering = false
     @Published var playbackQueue: [Track] = []
     @Published var currentIndex = 0
     // Repeat and shuffle are written to the saved state the moment they
@@ -456,6 +459,12 @@ class PlayerEngine: NSObject, ObservableObject {
         }
         sfbAudioManager.onPlaybackFailed = { [weak self] error in
             self?.handleSFBPlaybackFailure(error)
+        }
+        sfbAudioManager.onStreamBufferingChanged = { [weak self] buffering in
+            guard let self, self.isBuffering != buffering else { return }
+            print(buffering ? "⏳ Streaming in attesa di dati" : "▶️ Streaming: dati arrivati")
+            self.isBuffering = buffering
+            self.updateNowPlayingElapsedTime()
         }
         sfbAudioManager.onPlaybackStalled = { [weak self] in
             Task { @MainActor [weak self] in
@@ -2123,7 +2132,8 @@ class PlayerEngine: NSObject, ObservableObject {
             MPMediaItemPropertyPlaybackDuration: duration,
             MPNowPlayingInfoPropertyElapsedPlaybackTime: currentTime,
             MPNowPlayingInfoPropertyDefaultPlaybackRate: 1.0,
-            MPNowPlayingInfoPropertyPlaybackRate: isPlaying ? 1.0 : 0.0,
+            // In buffering l'orologio della schermata di blocco si ferma (nessun suono).
+            MPNowPlayingInfoPropertyPlaybackRate: isPlaying && !isBuffering ? 1.0 : 0.0,
             MPNowPlayingInfoPropertyPlaybackQueueCount: playbackQueue.count
         ]
 
@@ -5913,7 +5923,7 @@ class PlayerEngine: NSObject, ObservableObject {
 
         var info = MPNowPlayingInfoCenter.default().nowPlayingInfo ?? [:]
         info[MPNowPlayingInfoPropertyElapsedPlaybackTime] = nowPlayingElapsedTime()
-        info[MPNowPlayingInfoPropertyPlaybackRate] = isPlaying ? 1.0 : 0.0
+        info[MPNowPlayingInfoPropertyPlaybackRate] = isPlaying && !isBuffering ? 1.0 : 0.0
         MPNowPlayingInfoCenter.default().nowPlayingInfo = info
         MPNowPlayingInfoCenter.default().playbackState = isPlaying ? .playing : .paused
     }
