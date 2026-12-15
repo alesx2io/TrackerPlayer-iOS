@@ -1278,3 +1278,8 @@
 "Equalizzatore" = "Equalizer";
 "Bande e preset" = "Bands and presets";
 "Cartelle, artisti, playlist automatiche" = "Folders, artists, automatic playlists";
+
+/* Ricerca: menu dei filtri (gettoni nel campo di sistema) */
+"Filtri" = "Filters";
+"Filtri (%lld)" = "Filters (%lld)";
+"Togli i filtri" = "Clear filters";

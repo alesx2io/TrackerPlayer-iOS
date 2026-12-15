@@ -56,6 +56,176 @@ struct YeSearchFilter: Equatable {
     }
 }
 
+/// Un filtro come gettone nel campo di ricerca di sistema (`.searchable` con `tokens`), come in
+/// Foto e Mail: si aggiunge dai suggerimenti e si toglie con il tasto cancella.
+struct YeFilterToken: Identifiable, Hashable, Sendable {
+    enum Kind: String, Hashable, Sendable { case downloaded, section, type, quality }
+    var kind: Kind
+    /// Il valore salvato nel filtro (nome della sezione, tipo o qualità).
+    var value: String
+    /// Il testo del gettone (per le sezioni con l'emoji davanti).
+    var label: String
+    var symbol: String?
+    var id: String { kind.rawValue + ":" + value }
+}
+
+extension YeSearchFilter {
+    /// I filtri attivi come gettoni, nell'ordine dei chip di prima.
+    @MainActor var tokens: [YeFilterToken] {
+        Self.allTokens().filter { contains($0) }
+    }
+
+    func contains(_ token: YeFilterToken) -> Bool {
+        switch token.kind {
+        case .downloaded: return downloaded
+        case .section: return sections.contains(token.value)
+        case .type: return types.contains(token.value)
+        case .quality: return qualities.contains(token.value)
+        }
+    }
+
+    /// Rifà il filtro dai gettoni rimasti nel campo.
+    mutating func set(tokens: [YeFilterToken]) {
+        downloaded = tokens.contains { $0.kind == .downloaded }
+        sections = Set(tokens.filter { $0.kind == .section }.map(\.value))
+        types = Set(tokens.filter { $0.kind == .type }.map(\.value))
+        qualities = Set(tokens.filter { $0.kind == .quality }.map(\.value))
+    }
+
+    /// Tutti i filtri possibili, nello stesso ordine dei chip: scaricati, sezioni, tipo, qualità.
+    @MainActor static func allTokens(showSections: Bool = true) -> [YeFilterToken] {
+        var list = [YeFilterToken(kind: .downloaded, value: "downloaded",
+                                  label: String(localized: "Scaricati"), symbol: "arrow.down.circle")]
+        if showSections {
+            list += yeSections.filter { $0.kind == .tracks }.map {
+                YeFilterToken(kind: .section, value: $0.label, label: "\($0.emoji) \($0.label)")
+            }
+        }
+        list += typeOrder.map { YeFilterToken(kind: .type, value: $0, label: $0) }
+        list += qualityOrder.map { YeFilterToken(kind: .quality, value: $0, label: $0) }
+        return list
+    }
+}
+
+/// Stato della ricerca generale, condiviso tra la scheda Ricerca e la TabView: con la barra di
+/// sistema di iOS 26/27 il campo sta nella barra delle schede, quindi `.searchable` va sulla
+/// TabView e la pagina dei risultati legge testo, categoria e filtri da qui.
+@MainActor @Observable
+final class YeSearchModel {
+    static let shared = YeSearchModel()
+    var text = ""
+    var filter = YeSearchFilter()
+    var category: SearchView.SearchCategory = .all
+    /// I filtri di Ye Player valgono per i brani: solo in Tutto e Brani, come i chip di prima.
+    var tokensApply: Bool { category == .all || category == .songs }
+}
+
+/// Campo di ricerca di sistema con categorie (ambiti) e filtri (gettoni). `active` = false lascia
+/// la vista com'è: il campo va messo in un solo punto (TabView oppure pagina).
+struct YeSearchField: ViewModifier {
+    var active: Bool
+    var prompt: String
+    /// Sulla TabView: la ricerca si attiva selezionando la scheda Ricerca (come in Musica).
+    var activatesOnSearchTab = false
+    @Bindable private var search = YeSearchModel.shared
+
+    func body(content: Content) -> some View {
+        if active {
+            content
+                .searchable(
+                    text: $search.text,
+                    // Si scrive solo se i gettoni cambiano davvero: SwiftUI rimanda indietro gli stessi
+                    // gettoni a ogni aggiornamento, e con @Observable ogni scrittura ridisegna (era un
+                    // ciclo infinito che bloccava l'app).
+                    tokens: Binding(get: { search.filter.tokens }, set: { new in
+                        var updated = search.filter
+                        updated.set(tokens: new)
+                        if updated != search.filter { search.filter = updated }
+                    }),
+                    // Niente suggerimenti: a campo vuoto coprirebbero le ricerche recenti e la pagina
+                    // Sfoglia. I filtri si scelgono dal menu Filtri (YeSearchFilterMenu) e qui
+                    // compaiono come gettoni, che si tolgono con il tasto cancella.
+                    suggestedTokens: .constant([]),
+                    prompt: Text(prompt)
+                ) { token in
+                    if let symbol = token.symbol {
+                        Label(token.label, systemImage: symbol)
+                    } else {
+                        Text(token.label)
+                    }
+                }
+                .searchScopes($search.category, activation: .onSearchPresentation) {
+                    ForEach(SearchView.SearchCategory.allCases, id: \.self) { category in
+                        Text(category.localizedString).tag(category)
+                    }
+                }
+                .modifier(YeTabSearchActivation(enabled: activatesOnSearchTab))
+        } else {
+            content
+        }
+    }
+}
+
+/// Menu di sistema per i filtri di Ye Player (sopra i risultati, dove prima c'erano i chip):
+/// spunte di iOS, gruppi separati. I filtri scelti diventano gettoni nel campo di ricerca.
+struct YeSearchFilterMenu: View {
+    @Binding var filter: YeSearchFilter
+
+    var body: some View {
+        Menu {
+            toggle(.init(kind: .downloaded, value: "downloaded", label: String(localized: "Scaricati"), symbol: "arrow.down.circle"))
+            Section(String(localized: "Sezioni")) {
+                ForEach(YeSearchFilter.allTokens().filter { $0.kind == .section }) { toggle($0) }
+            }
+            Section(String(localized: "Tipo")) {
+                ForEach(YeSearchFilter.allTokens().filter { $0.kind == .type }) { toggle($0) }
+            }
+            Section(String(localized: "Qualità")) {
+                ForEach(YeSearchFilter.allTokens().filter { $0.kind == .quality }) { toggle($0) }
+            }
+            if filter.isActive {
+                Divider()
+                Button(String(localized: "Togli i filtri"), systemImage: "xmark.circle", role: .destructive) {
+                    filter = YeSearchFilter()
+                }
+            }
+        } label: {
+            let count = filter.tokens.count
+            Label(count > 0 ? String(localized: "Filtri (\(count))") : String(localized: "Filtri"),
+                  systemImage: count > 0 ? "line.3.horizontal.decrease.circle.fill" : "line.3.horizontal.decrease.circle")
+        }
+        .menuActionDismissBehavior(.disabled)
+        .buttonStyle(.bordered)
+        .buttonBorderShape(.capsule)
+    }
+
+    private func toggle(_ token: YeFilterToken) -> some View {
+        Toggle(isOn: Binding(
+            get: { filter.contains(token) },
+            set: { on in
+                var tokens = filter.tokens.filter { $0.id != token.id }
+                if on { tokens.append(token) }
+                filter.set(tokens: tokens)
+            }
+        )) {
+            if let symbol = token.symbol { Label(token.label, systemImage: symbol) } else { Text(token.label) }
+        }
+    }
+}
+
+/// `tabViewSearchActivation(.searchTabSelection)`: la scheda con ruolo ricerca diventa il campo
+/// nella barra delle schede quando la si seleziona (documentazione Apple, TabView + searchable).
+struct YeTabSearchActivation: ViewModifier {
+    var enabled: Bool
+    func body(content: Content) -> some View {
+        if enabled, #available(iOS 26.0, *) {
+            content.tabViewSearchActivation(.searchTabSelection)
+        } else {
+            content
+        }
+    }
+}
+
 /// Tipo, qualità e sezioni di ogni file del tracker, letti dalle sezioni caricate. I brani in
 /// libreria non hanno questi dati: si ricostruiscono qui e si aggiornano quando si carica una sezione.
 @MainActor

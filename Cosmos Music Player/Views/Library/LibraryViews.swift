@@ -1976,19 +1976,21 @@ struct BulkPlaylistSelectionView: View {
 /// its own tab - it used to be a sheet that had to dismiss itself and then
 /// push the result onto the Library screen behind it.
 struct SearchView: View {
+    /// Con la barra di sistema (iPhone, iOS 26+) il campo di ricerca lo mette la TabView, nella
+    /// barra delle schede; altrimenti lo mette questa pagina.
+    var searchFieldInTabBar = false
+    /// Testo, categoria e filtri: condivisi con la TabView (vedi YeSearchModel).
+    @Bindable private var search = YeSearchModel.shared
     let allTracks: [Track]
     @EnvironmentObject private var appCoordinator: AppCoordinator
-    @State private var searchText = ""
     @State private var debouncedSearchText = ""
-    @State private var selectedCategory = SearchCategory.all
     @State private var debounceTask: Task<Void, Never>?
     @State private var searchTask: Task<Void, Never>?
     @State private var rawSearchResults = SearchResults()
     /// Ye Player: filtri dei brani (scaricati, sezione del tracker). Con un filtro attivo si
     /// vedono solo i brani, perché artisti, album e playlist non hanno quei dati.
-    @State private var yeFilter = YeSearchFilter()
     private var searchResults: SearchResults {
-        yeFilter.isActive ? SearchResults(songs: rawSearchResults.songs.filter(yeFilter.matches)) : rawSearchResults
+        search.filter.isActive ? SearchResults(songs: rawSearchResults.songs.filter(search.filter.matches)) : rawSearchResults
     }
     @State private var isSearching = false
     @State private var artistNameCache: [Int64: String] = [:]
@@ -2117,7 +2119,6 @@ struct SearchView: View {
         }
     }
 
-    @FocusState private var isFieldFocused: Bool
     @ObservedObject private var theme = ThemeStore.shared
     @Environment(\.horizontalSizeClass) private var horizontalSizeClass
     /// The last searches, newest first, newline-separated.
@@ -2132,18 +2133,23 @@ struct SearchView: View {
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: Design.Spacing.l) {
-                searchField
-                    .pagePadding()
-
                 if debouncedSearchText.isEmpty {
                     if !recentSearches.isEmpty {
                         recentSearchesSection
                     }
                     browseSection
                 } else {
-                    scopeChips
-                    if selectedCategory == .all || selectedCategory == .songs {
-                        YeSearchFilterChips(filter: $yeFilter)
+                    // Categorie: ambiti del campo di sistema. Filtri: menu qui, gettoni nel campo.
+                    if search.tokensApply {
+                        YeSearchFilterMenu(filter: $search.filter)
+                            .pagePadding()
+                    }
+                    if search.filter.needsTrackerData && YeTrackTagIndex.isLoading {
+                        HStack(spacing: 6) {
+                            ProgressView().controlSize(.mini)
+                            Text("Carico le sezioni del tracker…").font(.caption).foregroundStyle(.secondary)
+                        }
+                        .pagePadding()
                     }
                     results
                 }
@@ -2154,7 +2160,14 @@ struct SearchView: View {
         .scrollDismissesKeyboard(.interactively)
         .background(ScreenSpecificBackgroundView(screen: .allSongs))
         .cosmosTabHeader(Localized.search)
-        .onChange(of: searchText) { _, newValue in
+        // Ricerca di sistema (iOS 27). Nella barra delle schede la mette la TabView; qui solo
+        // quando la barra è quella classica o su iPad. Categorie = ambiti, filtri = gettoni.
+        .modifier(YeSearchField(active: !searchFieldInTabBar, prompt: Localized.searchYourMusicLibrary))
+        .onSubmit(of: .search) { remember(search.text) }
+        .onChange(of: search.filter.needsTrackerData) { _, needs in
+            if needs { YeTrackTagIndex.loadAllSections() }
+        }
+        .onChange(of: search.text) { _, newValue in
             // Cancel any existing debounce task
             debounceTask?.cancel()
 
@@ -2179,7 +2192,7 @@ struct SearchView: View {
             #if DEBUG
             // -cosmosDebugSearch <query> searches at launch, for screenshots.
             if let query = UserDefaults.standard.string(forKey: "cosmosDebugSearch"), !allTracks.isEmpty {
-                searchText = query
+                search.text = query
             }
             #endif
         }
@@ -2192,82 +2205,6 @@ struct SearchView: View {
             }
             artworkTrackByArtist = index
         }
-    }
-
-    // MARK: Field
-
-    /// A large search field in the page itself - on iPad the system one sat
-    /// as a small box in the corner of the toolbar.
-    private var searchField: some View {
-        HStack(spacing: Design.Spacing.s) {
-            Image(systemName: "magnifyingglass")
-                .font(.body.weight(.semibold))
-                .foregroundStyle(.secondary)
-                .accessibilityHidden(true)
-
-            TextField(Localized.searchYourMusicLibrary, text: $searchText)
-                .font(.body)
-                .autocorrectionDisabled()
-                .textInputAutocapitalization(.never)
-                .submitLabel(.search)
-                .focused($isFieldFocused)
-                .onSubmit { remember(searchText) }
-
-            if !searchText.isEmpty {
-                Button {
-                    searchText = ""
-                    debouncedSearchText = ""
-                    rawSearchResults = SearchResults()
-                    // Clearing ends the search: the keyboard goes too,
-                    // showing the browse page underneath in full.
-                    isFieldFocused = false
-                } label: {
-                    Image(systemName: "xmark.circle.fill")
-                        .foregroundStyle(.secondary)
-                        .frame(width: Design.Size.minTouch, height: Design.Size.minTouch)
-                }
-                .buttonStyle(.plain)
-                .accessibilityLabel(Localized.clear)
-            }
-        }
-        .padding(.leading, Design.Spacing.m)
-        .frame(minHeight: 50)
-        .background(SurfaceColor.card, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
-        .overlay(
-            RoundedRectangle(cornerRadius: 14, style: .continuous)
-                .strokeBorder(isFieldFocused ? theme.accent.opacity(0.7) : Color(.separator).opacity(0.5), lineWidth: isFieldFocused ? 1.5 : 0.5)
-        )
-        .shadow(color: .black.opacity(0.06), radius: 8, y: 3)
-        .animation(.easeOut(duration: 0.2), value: isFieldFocused)
-        .contentShape(Rectangle())
-        .onTapGesture { isFieldFocused = true }
-    }
-
-    private var scopeChips: some View {
-        ShelfScrollView {
-            HStack(spacing: Design.Spacing.s) {
-                ForEach(SearchCategory.allCases, id: \.self) { category in
-                    let isSelected = selectedCategory == category
-                    Button {
-                        withAnimation(.snappy(duration: 0.25)) { selectedCategory = category }
-                    } label: {
-                        Text(category.localizedString)
-                            .font(.subheadline.weight(.semibold))
-                            .foregroundStyle(isSelected ? Color.white : Color.primary)
-                            .padding(.horizontal, Design.Spacing.l)
-                            .frame(minHeight: 36)
-                            // Filled like the Play and Shuffle buttons: white
-                            // chips vanished into the page in light mode.
-                            .background(isSelected ? theme.accent : SurfaceColor.control, in: Capsule())
-                            .overlay(Capsule().strokeBorder(Color(.separator).opacity(isSelected ? 0 : 0.5), lineWidth: 0.5))
-                    }
-                    .buttonStyle(.plain)
-                    .accessibilityAddTraits(isSelected ? [.isButton, .isSelected] : .isButton)
-                }
-            }
-            .pagePadding()
-        }
-        .clipsShelfSides()
     }
 
     // MARK: Before typing
@@ -2287,7 +2224,7 @@ struct SearchView: View {
                 HStack(spacing: Design.Spacing.s) {
                     ForEach(recentSearches, id: \.self) { query in
                         Button {
-                            searchText = query
+                            search.text = query
                         } label: {
                             Label(query, systemImage: "clock.arrow.circlepath")
                                 .font(.subheadline.weight(.medium))
@@ -2403,7 +2340,7 @@ struct SearchView: View {
             ProgressView(Localized.searching)
                 .frame(maxWidth: .infinity)
                 .padding(.top, Design.Spacing.xxl)
-        } else if searchResults.isEmpty || !hasResults(in: selectedCategory) {
+        } else if searchResults.isEmpty || !hasResults(in: search.category) {
             ContentUnavailableView.search(text: debouncedSearchText)
                 .padding(.top, Design.Spacing.xl)
         } else {
@@ -2422,11 +2359,11 @@ struct SearchView: View {
     }
 
     private func limited<T>(_ items: [T], for category: SearchCategory) -> [T] {
-        selectedCategory == .all ? Array(items.prefix(previewCount)) : items
+        search.category == .all ? Array(items.prefix(previewCount)) : items
     }
 
     private func shows(_ category: SearchCategory) -> Bool {
-        selectedCategory == .all || selectedCategory == category
+        search.category == .all || search.category == category
     }
 
     private var resultsIdentity: String {
@@ -2512,9 +2449,9 @@ struct SearchView: View {
 
     private func resultsHeader(_ title: String, category: SearchCategory, count: Int) -> some View {
         SectionTitle(title: title) {
-            if selectedCategory == .all && count > previewCount {
+            if search.category == .all && count > previewCount {
                 Button(Localized.seeAll) {
-                    selectedCategory = category
+                    search.category = category
                 }
                 .font(.subheadline.weight(.semibold))
             }

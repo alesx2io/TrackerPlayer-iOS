@@ -523,13 +523,23 @@ struct RootTabView: View {
             if tabPrefs.shows(.search) {
                 Tab(value: AppTab.search, role: .search) {
                     stack(for: .search) {
-                        SearchView(allTracks: tracks)
+                        SearchView(searchFieldInTabBar: searchFieldInTabBar, allTracks: tracks)
                     }
                 }
                 .customizationID("cosmos.tab.search")
             }
         }
         .tabViewCustomization($tabCustomization)
+        // Con la barra di sistema la scheda Ricerca diventa il campo di ricerca in basso, come in
+        // Musica: per questo `.searchable` sta sulla TabView (iOS 26+).
+        .modifier(YeSearchField(active: searchFieldInTabBar, prompt: Localized.searchYourMusicLibrary, activatesOnSearchTab: true))
+    }
+
+    /// Campo di ricerca nella barra delle schede: barra di sistema (iPhone) su iOS 26 o più recente.
+    private var searchFieldInTabBar: Bool {
+        guard usesNativeBar else { return false }
+        if #available(iOS 26.0, *) { return true }
+        return false
     }
 
     static func backdropPlace(for tab: AppTab) -> YeBackdropPlace {
