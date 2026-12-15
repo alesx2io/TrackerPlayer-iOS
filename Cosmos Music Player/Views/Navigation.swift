@@ -21,6 +21,8 @@ enum LibraryRoute: Hashable {
     /// The library as folders on disk, and one folder in it.
     case folders
     case folder(path: String)
+    /// Ye Player: playlist automatiche, segnalibri e statistiche.
+    case yeListening
 }
 
 /// The app's tabs. Each has one job, so nothing appears twice:
@@ -207,6 +209,8 @@ private struct LibraryRouteView: View {
             FoldersScreen(tracks: tracks)
         case .folder(let path):
             FolderDetailScreen(path: path, allTracks: tracks)
+        case .yeListening:
+            YeListeningPage()
         }
     }
 }

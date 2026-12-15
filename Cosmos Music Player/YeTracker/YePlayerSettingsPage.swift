@@ -37,6 +37,9 @@ struct YeSettingsSections<Appearance: View>: View {
             YeSettingsLink("Spazio e cache", detail: "Quanto occupa la cache, e svuotala", systemImage: "internaldrive.fill", color: .gray) {
                 YeCacheSettingsPage()
             }
+            YeSettingsLink("Backup e ripristino", detail: "Impostazioni, playlist, piaciuti e storico in un file", systemImage: "externaldrive.fill.badge.timemachine", color: .brown) {
+                YeBackupPage()
+            }
             YeSettingsLink("Aggiornamenti", detail: "Controlla, scarica, SideStore e AltStore", systemImage: "arrow.down.app.fill", color: .orange) {
                 YeUpdatesSettingsPage()
             }
@@ -404,19 +407,12 @@ struct YePlayerButtonsPage: View {
     @AppStorage(YePrefs.playerShowRepeat) private var repeatMode = true
     @AppStorage(YePrefs.playerShowLike) private var like = true
     @AppStorage(YePrefs.playerShowQuality) private var quality = true
-    @AppStorage(YePrefs.playerShowAirPlay) private var airPlay = true
-    @AppStorage(YePrefs.playerShowQueue) private var queue = true
-    @AppStorage(YePrefs.playerShowDownload) private var download = false
-    @AppStorage(YePrefs.playerShowInfo) private var info = true
-    @AppStorage(YePrefs.playerShowPlaylist) private var playlistButton = true
-    @AppStorage(YePrefs.playerShowSource) private var sourceButton = false
     @AppStorage(YePrefs.qualityPlacement) private var qualityPlacement = YeQualityPlacement.artwork.rawValue
     @AppStorage(YePrefs.qualityFormat) private var qFormat = true
     @AppStorage(YePrefs.qualityBitrate) private var qKbps = true
     @AppStorage(YePrefs.qualitySampleRate) private var qRate = true
     @AppStorage(YePrefs.qualityBitDepth) private var qDepth = true
     @AppStorage(YePrefs.playerProgressStyle) private var progressStyle = YeProgressStyle.apple.rawValue
-    @State private var settings = DeleteSettings.load()
 
     var body: some View {
         Form {
@@ -464,28 +460,15 @@ struct YePlayerButtonsPage: View {
             }
             Section {
                 Toggle(isOn: $like) { Label("Mi piace", systemImage: "heart") }
-                Toggle(isOn: $download) { Label("Scarica", systemImage: "arrow.down.circle") }
             } header: {
                 Text("Sotto il titolo")
-            } footer: {
-                Text("Scarica salva il brano del tracker per l'ascolto offline.")
             }
             Section {
-                Toggle(isOn: Binding(get: { settings.showLyricsButton }, set: { settings.showLyricsButton = $0; save() })) {
-                    Label("Testi", systemImage: "quote.bubble")
+                NavigationLink { YePlayerBottomButtonsPage() } label: {
+                    Label("Pulsanti in basso", systemImage: "rectangle.bottomthird.inset.filled")
                 }
-                Toggle(isOn: Binding(get: { settings.showSleepTimerButton }, set: { settings.showSleepTimerButton = $0; save() })) {
-                    Label("Timer di spegnimento", systemImage: "moon.zzz")
-                }
-                Toggle(isOn: $airPlay) { Label("AirPlay e uscita audio", systemImage: "airplayaudio") }
-                Toggle(isOn: $playlistButton) { Label("Aggiungi a playlist", systemImage: "plus") }
-                Toggle(isOn: $sourceButton) { Label("Apri originale", systemImage: "arrow.up.right.square") }
-                Toggle(isOn: $info) { Label("Informazioni sulla versione", systemImage: "info.circle") }
-                Toggle(isOn: $queue) { Label("Prossimi brani", systemImage: "list.bullet") }
-            } header: {
-                Text("In basso")
             } footer: {
-                Text("Apri originale apre in Safari la pagina del file sul tracker.")
+                Text("Scegli quali mostrare sotto i controlli e in che ordine.")
             }
             Section {
                 YeWidgetDiagnosticsView()
@@ -497,11 +480,6 @@ struct YePlayerButtonsPage: View {
         }
         .navigationTitle("Player")
         .navigationBarTitleDisplayMode(.inline)
-    }
-
-    private func save() {
-        settings.save()
-        NotificationCenter.default.post(name: .cosmosSettingsDidChange, object: nil)
     }
 }
 

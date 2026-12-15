@@ -91,6 +91,8 @@ enum YeTrackerLibrary {
             idsByEra[eraName, default: []].append(track.stableId)
         }
         try db.upsertTracks(rows)
+        // Titolo, artista, album e anno corretti a mano vincono su quelli del sito.
+        YeTrackEdits.apply(to: rows)
         let saved: [Track] = try db.read { db in
             try Track.filter(ids.contains(Column("stable_id"))).fetchAll(db)
         }

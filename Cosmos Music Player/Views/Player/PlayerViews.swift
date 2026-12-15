@@ -132,6 +132,12 @@ struct PlayerView: View {
     }
     @AppStorage(YePrefs.playerProgressStyle) private var yeProgressStyle = YeProgressStyle.apple.rawValue
     @State private var yeShowInfo = false
+    @AppStorage(YePrefs.playerBottomOrder) private var yeBottomOrder = ""
+    @AppStorage(YePrefs.playerShowBookmark) private var yeShowBookmark = false
+    @AppStorage(YePrefs.playerShowSpeed) private var yeShowSpeed = false
+    @AppStorage(YePrefs.playbackSpeed) private var yeSpeed = 1.0
+    @State private var yeShowBookmarks = false
+    @State private var yeShowEditor = false
     @State private var yeScroll = ScrollPosition(edge: .top)
     @State private var yeDismissing = false
     /// Posizione dello scorrimento oltre la cima (negativa) e stato del dito.
@@ -239,6 +245,12 @@ struct PlayerView: View {
             guard let track = playerEngine.currentTrack else { return }
             let loaded = await YeAudioQuality.load(for: track)
             withAnimation(.smooth) { yeQuality = loaded }
+        }
+        .sheet(isPresented: $yeShowBookmarks) {
+            if let track = playerEngine.currentTrack { YeBookmarkSheet(track: track) }
+        }
+        .sheet(isPresented: $yeShowEditor) {
+            if let track = playerEngine.currentTrack { YeTrackEditor(track: track) }
         }
         .sheet(isPresented: $yeShowInfo) {
             YeNowPlayingInfoSheet(track: playerEngine.currentTrack)
@@ -650,12 +662,10 @@ struct PlayerView: View {
                 Label(Localized.sleepTimer, systemImage: sleepTimer.isActive ? "moon.zzz.fill" : "moon.zzz")
             }
 
-            Picker(selection: Binding(get: { YePlayback.speed }, set: { YePlayback.setSpeed($0) })) {
-                ForEach(YePlayback.speeds, id: \.self) { Text(verbatim: YePlayback.title($0)).tag($0) }
-            } label: {
-                Label("Velocità", systemImage: "gauge.with.dots.needle.67percent")
-            }
-            .pickerStyle(.menu)
+            yeSpeedPicker.pickerStyle(.menu)
+
+            Button { yeShowBookmarks = true } label: { Label("Segnalibri", systemImage: "bookmark") }
+            Button { yeShowEditor = true } label: { Label("Modifica dati", systemImage: "pencil") }
         } label: {
             Image(systemName: "ellipsis")
                 .font(.body.weight(.semibold))
@@ -776,12 +786,21 @@ struct PlayerView: View {
 
     // MARK: - Bottom row
 
+    /// I pulsanti in basso, nell'ordine scelto in Impostazioni → Player.
     private var bottomRow: some View {
         HStack(spacing: 0) {
+            ForEach(YePlayerBottomButton.ordered(yeBottomOrder)) { yeBottomButton($0) }
+        }
+    }
+
+    @ViewBuilder
+    private func yeBottomButton(_ button: YePlayerBottomButton) -> some View {
+        switch button {
+        case .lyrics:
             if lyricsEnabled {
                 panelButton(.lyrics, systemImage: "quote.bubble", label: Localized.lyrics)
             }
-
+        case .timer:
             if settings.showSleepTimerButton {
                 Menu {
                     sleepTimerItems
@@ -796,19 +815,19 @@ struct PlayerView: View {
                 .frame(maxWidth: .infinity)
                 .accessibilityLabel(Localized.sleepTimer)
             }
-
+        case .output:
             if yeShowAirPlay {
                 RoutePickerButton()
                     .frame(width: Design.Size.minTouch, height: Design.Size.minTouch)
                     .frame(maxWidth: .infinity)
                     .accessibilityLabel(Localized.audioOutput)
             }
-
+        case .download:
             if yeShowDownload, let track = playerEngine.currentTrack, track.stableId.hasPrefix("yetracker:") {
                 YePlayerDownloadButton(stableId: track.stableId)
                     .frame(maxWidth: .infinity)
             }
-
+        case .playlist:
             if yeShowPlaylistButton, playerEngine.currentTrack != nil {
                 Button { showPlaylistDialog = true } label: {
                     bottomRowIcon(systemImage: "plus", isSelected: false)
@@ -817,7 +836,7 @@ struct PlayerView: View {
                 .frame(maxWidth: .infinity)
                 .accessibilityLabel(Text("Aggiungi a playlist"))
             }
-
+        case .source:
             if yeShowSourceButton, let link = YeOriginalLink.url(stableId: playerEngine.currentTrack?.stableId) {
                 Link(destination: link) {
                     bottomRowIcon(systemImage: "arrow.up.right.square", isSelected: false)
@@ -826,7 +845,7 @@ struct PlayerView: View {
                 .frame(maxWidth: .infinity)
                 .accessibilityLabel(Text("Apri originale"))
             }
-
+        case .info:
             if yeShowInfoButton {
                 Button { yeOpenInfo() } label: {
                     bottomRowIcon(systemImage: "info.circle", isSelected: false)
@@ -835,10 +854,37 @@ struct PlayerView: View {
                 .frame(maxWidth: .infinity)
                 .accessibilityLabel(Text("Informazioni sulla versione"))
             }
-
+        case .queue:
             if yeShowQueue {
                 panelButton(.queue, systemImage: "list.bullet", label: Localized.upNext)
             }
+        case .bookmark:
+            if yeShowBookmark, playerEngine.currentTrack != nil {
+                Button { yeShowBookmarks = true } label: {
+                    bottomRowIcon(systemImage: "bookmark", isSelected: false)
+                }
+                .buttonStyle(.plain)
+                .frame(maxWidth: .infinity)
+                .accessibilityLabel(Text("Segnalibri"))
+            }
+        case .speed:
+            if yeShowSpeed {
+                Menu { yeSpeedPicker } label: {
+                    bottomRowIcon(systemImage: "gauge.with.dots.needle.67percent", isSelected: yeSpeed != 1)
+                }
+                .tint(.primary)
+                .frame(maxWidth: .infinity)
+                .accessibilityLabel(Text("Velocità"))
+                .accessibilityValue(Text(verbatim: YePlayback.title(Float(yeSpeed))))
+            }
+        }
+    }
+
+    private var yeSpeedPicker: some View {
+        Picker(selection: Binding(get: { Float(yeSpeed) }, set: { YePlayback.setSpeed($0) })) {
+            ForEach(YePlayback.speeds, id: \.self) { Text(verbatim: YePlayback.title($0)).tag($0) }
+        } label: {
+            Label("Velocità", systemImage: "gauge.with.dots.needle.67percent")
         }
     }
 
@@ -2469,6 +2515,7 @@ struct TrackRowView: View, @MainActor Equatable {
     @State private var showPlaylistDialog = false
     @State private var artworkImage: UIImage?
     @State private var showDeleteConfirmation = false
+    @State private var showEditor = false
     // Observed rather than copied into @State: `.equatable()` keeps the parent
     // from re-rendering this row, so a copy would keep the old colour after a
     // theme change. An observed object still invalidates the row itself.
@@ -2524,6 +2571,7 @@ struct TrackRowView: View, @MainActor Equatable {
             PlaylistSelectionView(track: track)
                 .accentColor(accent)
         }
+        .sheet(isPresented: $showEditor) { YeTrackEditor(track: track) }
         .alert(Localized.deleteFile, isPresented: $showDeleteConfirmation) {
             Button(Localized.delete, role: .destructive) { deleteFile() }
             Button(Localized.cancel, role: .cancel) { }
@@ -2785,6 +2833,8 @@ struct TrackRowView: View, @MainActor Equatable {
                     Label(Localized.select, systemImage: "checkmark.circle")
                 }
             }
+
+            Button { showEditor = true } label: { Label("Modifica dati", systemImage: "pencil") }
 
             Button(role: .destructive) {
                 showDeleteConfirmation = true

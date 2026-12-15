@@ -176,6 +176,17 @@ final class ListeningStats {
         }
     }
 
+    /// Ye Player: il file è stato sostituito da un backup, si rilegge.
+    func yeReload() {
+        generation += 1
+        saveTask?.cancel()
+        loadTask?.cancel()
+        loadTask = nil
+        queued = []
+        store = nil
+        load()
+    }
+
     private func apply(_ listen: Listen) {
         guard var store else { return }
         let month = Self.monthKey(listen.startedAt)

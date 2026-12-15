@@ -256,6 +256,23 @@ final class ListeningLog: ObservableObject {
         }
     }
 
+    /// Ye Player: sostituisce i file dello storico (dal backup) e li rilegge.
+    func yeReplaceFiles(_ replace: () -> Void) {
+        saveTask?.cancel()
+        saveGeneration += 1
+        replace()
+        let decoder = JSONDecoder()
+        events = Self.fileURL.flatMap { try? Data(contentsOf: $0) }.flatMap { try? decoder.decode([Event].self, from: $0) } ?? []
+        let stored = Self.lifetimeURL.flatMap { try? Data(contentsOf: $0) }.flatMap { try? decoder.decode(StoredLifetime.self, from: $0) }
+        lifetime = stored?.tracks ?? [:]
+        rolledOff = stored?.rolledOff ?? 0
+        lifetimeChanged = false
+        openEvent = nil
+        heardSeconds = 0
+        ListeningStats.shared.yeReload()
+        MixStore.shared.invalidate()
+    }
+
     private func record(_ track: Track, duration: TimeInterval) {
         let now = Date()
         let length = duration > 0 ? duration : TimeInterval(track.durationMs ?? 0) / 1000

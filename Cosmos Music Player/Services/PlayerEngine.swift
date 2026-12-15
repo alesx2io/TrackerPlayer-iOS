@@ -5879,6 +5879,17 @@ class PlayerEngine: NSObject, ObservableObject {
     }
 
 
+    /// Ye Player: i dati del brano sono stati corretti a mano, il player li rilegge.
+    func yeTrackWasEdited(_ stableId: String) {
+        guard let fresh = try? databaseManager.getTrack(byStableId: stableId) else { return }
+        for index in playbackQueue.indices where playbackQueue[index].stableId == stableId { playbackQueue[index] = fresh }
+        guard currentTrack?.stableId == stableId else { return }
+        currentTrack = fresh
+        resetNowPlayingCachesForTrackChange()
+        updateNowPlayingInfoEnhanced()
+        updateWidgetData()
+    }
+
     // MARK: - Ye Player: velocità e dissolvenza
 
     func yeSpeedDidChange() {

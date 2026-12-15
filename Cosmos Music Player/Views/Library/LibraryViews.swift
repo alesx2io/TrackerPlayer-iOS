@@ -566,6 +566,7 @@ struct LibraryView: View {
         case songs
         case liked
         case folders
+        case listening
         case playlist(PlaylistEntry)
         case album(AlbumEntry)
         case artist(ArtistEntry)
@@ -573,7 +574,7 @@ struct LibraryView: View {
         /// Le voci fisse, sempre in cima.
         var isPinned: Bool {
             switch self {
-            case .add, .songs, .liked, .folders: return true
+            case .add, .songs, .liked, .folders, .listening: return true
             case .playlist, .album, .artist: return false
             }
         }
@@ -584,6 +585,7 @@ struct LibraryView: View {
             case .songs: return "songs"
             case .liked: return "liked"
             case .folders: return "folders"
+            case .listening: return "listening"
             case .playlist(let item): return "p\(item.id)"
             case .album(let item): return "a\(item.id)"
             case .artist(let item): return "r\(item.id)"
@@ -606,7 +608,7 @@ struct LibraryView: View {
     private func filteredEntries(playlists: [Entry], albums: [Entry], artists: [Entry]) -> [Entry] {
         switch filter {
         case .all:
-            return (isVisible(.allSongs) ? [.songs] : []) + (isVisible(.likedSongs) ? [.liked] : []) + [.folders] + playlists + albums
+            return (isVisible(.allSongs) ? [.songs] : []) + (isVisible(.likedSongs) ? [.liked] : []) + [.folders, .listening] + playlists + albums
         case .playlists:
             return (isVisible(.likedSongs) ? [.liked] : []) + playlists
         case .albums:
@@ -684,6 +686,14 @@ struct LibraryView: View {
                 }
             }
             .buttonStyle(PressableButtonStyle())
+        case .listening:
+            NavigationLink(value: LibraryRoute.yeListening) {
+                VStack(alignment: .leading, spacing: Design.Spacing.xs + 2) {
+                    FoldersCover(symbol: "chart.bar.fill")
+                    tileText(String(localized: "I tuoi ascolti"), subtitle: String(localized: "Automatiche, segnalibri, statistiche"), pinned: true)
+                }
+            }
+            .buttonStyle(PressableButtonStyle())
         case .folders:
             NavigationLink(value: LibraryRoute.folders) {
                 VStack(alignment: .leading, spacing: Design.Spacing.xs + 2) {
@@ -753,6 +763,12 @@ struct LibraryView: View {
             NavigationLink(value: LibraryRoute.likedSongs) {
                 CollectionRow(title: Localized.likedSongs, subtitle: "\(Localized.playlist) · \(Localized.songsCountOnly(likedCount))", artworkSize: 40) {
                     LikedSongsCover(cornerRadius: 8)
+                }
+            }
+        case .listening:
+            NavigationLink(value: LibraryRoute.yeListening) {
+                CollectionRow(title: String(localized: "I tuoi ascolti"), subtitle: String(localized: "Automatiche, segnalibri, statistiche"), artworkSize: 40) {
+                    FoldersCover(cornerRadius: 8, symbol: "chart.bar.fill")
                 }
             }
         case .folders:
@@ -1043,6 +1059,7 @@ struct SongsCover: View {
 /// The cover of the Folders entry: a folder on the accent colour.
 struct FoldersCover: View {
     var cornerRadius: CGFloat = Design.Radius.artwork
+    var symbol = "folder.fill"
     @ObservedObject private var theme = ThemeStore.shared
 
     var body: some View {
@@ -1050,7 +1067,7 @@ struct FoldersCover: View {
             .fill(LinearGradient(colors: [theme.accent.opacity(0.75), Color(red: 0.12, green: 0.55, blue: 0.70)], startPoint: .topLeading, endPoint: .bottomTrailing))
             .overlay {
                 GeometryReader { geometry in
-                    Image(systemName: "folder.fill")
+                    Image(systemName: symbol)
                         .font(.system(size: geometry.size.width * 0.32, weight: .semibold))
                         .foregroundStyle(.white)
                         .frame(maxWidth: .infinity, maxHeight: .infinity)

@@ -562,6 +562,7 @@ struct SettingsView: View {
                 .navigationBarTitleDisplayMode(.inline)
         case .downloads: YeDownloadsSettingsPage()
         case .cache: YeCacheSettingsPage()
+        case .backup: YeBackupPage()
         case .updates: YeUpdatesSettingsPage()
         case .playback: playbackPage
         case .eq: EQSettingsView()
@@ -701,7 +702,7 @@ struct SettingsView: View {
 
 /// Una voce trovabile con la ricerca nelle impostazioni.
 private struct SettingsSearchEntry: Identifiable {
-    enum Page { case appearance, bars, tabs, sections, player, icon, photo, discord, search, downloads, cache, updates, playback, eq, library }
+    enum Page { case appearance, bars, tabs, sections, player, icon, photo, discord, search, downloads, cache, backup, updates, playback, eq, library }
     let page: Page
     let title: String.LocalizationValue
     let detail: String
@@ -739,6 +740,8 @@ private struct SettingsSearchEntry: Identifiable {
               "download scaricati offline wifi rete cellulare elimina downloads delete"),
         .init(.cache, "Spazio e cache", "Quanto occupa la cache, e svuotala", "internaldrive.fill", .gray,
               "spazio cache memoria svuota archiviazione storage clear space"),
+        .init(.backup, "Backup e ripristino", "Impostazioni, playlist, piaciuti e storico in un file", "externaldrive.fill.badge.timemachine", .brown,
+              "backup ripristino salva esporta importa copia trasferisci nuovo telefono restore export import"),
         .init(.updates, "Aggiornamenti", "Controlla, scarica, SideStore e AltStore", "arrow.down.app.fill", .orange,
               "aggiornamenti versione nuova scarica ipa sidestore altstore source updates version"),
         .init(.playback, "Riproduzione", "Equalizzatore, volume, testi, CarPlay", "play.fill", .pink,
