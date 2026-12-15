@@ -278,33 +278,16 @@ struct LibraryView: View {
     }
 
     var body: some View {
-        ScrollView {
-            VStack(alignment: .leading, spacing: Design.Spacing.l) {
-                if libraryIndexer.isIndexing && !libraryIndexer.currentlyProcessing.isEmpty {
-                    processingBanner
-                        .pagePadding()
-                }
-
-                if tracks.isEmpty {
-                    // Nothing to filter yet: no picker, and the welcome in the
-                    // middle of the page as on Home, rather than floating
-                    // under an empty picker near the top.
-                    emptyLibrary
-                        .containerRelativeFrame(.vertical, alignment: .center)
-                } else {
-                    filterPicker
-                        .pagePadding()
-
-                    collection
-                        .pagePadding()
-                }
+        Group {
+            if usesGrid {
+                scrollPage
+            } else {
+                listPage
             }
-            .padding(.top, Design.Spacing.xs)
-            .padding(.bottom, Design.Spacing.xl)
         }
         .debugScrollToBottom()
         .background(ScreenSpecificBackgroundView(screen: .library))
-        .cosmosTabHeader(Localized.libraryTab)
+        .cosmosTabHeader(Localized.libraryTab, largeTitle: true)
         .toolbar {
             ToolbarItemGroup(placement: .topBarTrailing) {
                 viewMenu
@@ -396,6 +379,90 @@ struct LibraryView: View {
         .onChange(of: sortRaw) { _, _ in
             loadLibrary()
         }
+    }
+
+    // MARK: Pages
+
+    /// La griglia di copertine, e il benvenuto quando la libreria è vuota.
+    private var scrollPage: some View {
+        ScrollView {
+            VStack(alignment: .leading, spacing: Design.Spacing.l) {
+                if showsProcessing {
+                    processingBanner
+                        .pagePadding()
+                }
+
+                if tracks.isEmpty {
+                    // Nothing to filter yet: no picker, and the welcome in the
+                    // middle of the page as on Home, rather than floating
+                    // under an empty picker near the top.
+                    emptyLibrary
+                        .containerRelativeFrame(.vertical, alignment: .center)
+                } else {
+                    filterPicker
+                        .pagePadding()
+
+                    collection
+                        .pagePadding()
+                }
+            }
+            .padding(.top, Design.Spacing.xs)
+            .padding(.bottom, Design.Spacing.xl)
+        }
+    }
+
+    /// La vista elenco con l'elenco di sistema, come la Libreria di Musica: prima le raccolte fisse
+    /// (Aggiungi, Brani, Preferiti, Cartelle), poi playlist, album e artisti.
+    private var listPage: some View {
+        let all = entries
+        let pinned = all.filter(\.isPinned)
+        let items = all.filter { !$0.isPinned }
+        return List {
+            if showsProcessing || !tracks.isEmpty {
+                Section {
+                    VStack(spacing: Design.Spacing.m) {
+                        if showsProcessing { processingBanner }
+                        if !tracks.isEmpty { filterPicker }
+                    }
+                    .listRowInsets(EdgeInsets())
+                    .listRowBackground(Color.clear)
+                    .listRowSeparator(.hidden)
+                }
+            }
+
+            if !tracks.isEmpty {
+                if !pinned.isEmpty {
+                    Section {
+                        ForEach(pinned) { listRow($0) }
+                    }
+                    .listRowBackground(Self.rowBackground)
+                }
+
+                if !items.isEmpty {
+                    Section {
+                        ForEach(items) { listRow($0) }
+                    }
+                    .listRowBackground(Self.rowBackground)
+                }
+            }
+        }
+        // Lo stesso elenco anche da vuoto: se cambiasse vista dopo il caricamento, il campo di
+        // ricerca resterebbe nascosto sotto il titolo.
+        .overlay {
+            if tracks.isEmpty { emptyLibrary }
+        }
+        .listStyle(.insetGrouped)
+        .listSectionSpacing(.compact)
+        // Lo sfondo scelto nelle impostazioni resta visibile dietro l'elenco.
+        .scrollContentBackground(.hidden)
+        .contentMargins(.top, Design.Spacing.xs, for: .scrollContent)
+    }
+
+    /// Grigio in chiaro e in scuro: il bianco delle righe di sistema sparirebbe sullo sfondo bianco.
+    private static let rowBackground = Color(.secondarySystemBackground)
+
+    private var showsProcessing: Bool {
+        libraryIndexer.isIndexing && !libraryIndexer.currentlyProcessing.isEmpty
     }
 
     // MARK: Pieces
@@ -503,6 +570,14 @@ struct LibraryView: View {
         case album(AlbumEntry)
         case artist(ArtistEntry)
 
+        /// Le voci fisse, sempre in cima.
+        var isPinned: Bool {
+            switch self {
+            case .add, .songs, .liked, .folders: return true
+            case .playlist, .album, .artist: return false
+            }
+        }
+
         var id: String {
             switch self {
             case .add: return "add"
@@ -552,25 +627,14 @@ struct LibraryView: View {
         }
     }
 
-    @ViewBuilder
     private var collection: some View {
-        if usesGrid {
-            let isLarge = usesLargeGridTiles
-            TileGrid(minimum: isLarge ? 180 : 100, maximum: isLarge ? 260 : 240, spacing: isLarge ? Design.Spacing.l : Design.Spacing.m, rowSpacing: isLarge ? Design.Spacing.xl : Design.Spacing.l) {
-                ForEach(entries) { entry in
-                    gridCell(entry)
-                }
-            }
-            .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { gridWidth = $0 }
-        } else {
-            // One column where the list is chosen, as on the phone (two
-            // columns side by side were tried on iPad and turned down).
-            LazyVStack(spacing: Design.Spacing.xs) {
-                ForEach(entries) { entry in
-                    listRow(entry)
-                }
+        let isLarge = usesLargeGridTiles
+        return TileGrid(minimum: isLarge ? 180 : 100, maximum: isLarge ? 260 : 240, spacing: isLarge ? Design.Spacing.l : Design.Spacing.m, rowSpacing: isLarge ? Design.Spacing.xl : Design.Spacing.l) {
+            ForEach(entries) { entry in
+                gridCell(entry)
             }
         }
+        .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { gridWidth = $0 }
     }
 
     private var isRegular: Bool { horizontalSizeClass == .regular }
@@ -673,53 +737,48 @@ struct LibraryView: View {
             Menu {
                 addMenuItems
             } label: {
-                CollectionRow(title: Localized.addMusic, subtitle: Localized.libraryAddRowSubtitle) {
-                    AddMusicCover(cornerRadius: 6)
+                CollectionRow(title: Localized.addMusic, subtitle: Localized.libraryAddRowSubtitle, artworkSize: 40) {
+                    AddMusicCover(cornerRadius: 8)
                 }
             }
-            .buttonStyle(PressableButtonStyle())
+            // Testo nero o bianco come le altre righe, non del colore del tema.
+            .tint(.primary)
         case .songs:
             NavigationLink(value: LibraryRoute.allSongs) {
-                CollectionRow(title: Localized.songs, subtitle: Localized.songsCountOnly(tracks.count), pinned: true) {
-                    SongsCover(cornerRadius: 6)
+                CollectionRow(title: Localized.songs, subtitle: Localized.songsCountOnly(tracks.count), artworkSize: 40) {
+                    SongsCover(cornerRadius: 8)
                 }
             }
-            .buttonStyle(PressableButtonStyle())
         case .liked:
             NavigationLink(value: LibraryRoute.likedSongs) {
-                CollectionRow(title: Localized.likedSongs, subtitle: "\(Localized.playlist) · \(Localized.songsCountOnly(likedCount))", pinned: true) {
-                    LikedSongsCover(cornerRadius: 6)
+                CollectionRow(title: Localized.likedSongs, subtitle: "\(Localized.playlist) · \(Localized.songsCountOnly(likedCount))", artworkSize: 40) {
+                    LikedSongsCover(cornerRadius: 8)
                 }
             }
-            .buttonStyle(PressableButtonStyle())
         case .folders:
             NavigationLink(value: LibraryRoute.folders) {
-                CollectionRow(title: Localized.folders, subtitle: foldersSubtitle, pinned: true) {
-                    FoldersCover(cornerRadius: 6)
+                CollectionRow(title: Localized.folders, subtitle: foldersSubtitle, artworkSize: 40) {
+                    FoldersCover(cornerRadius: 8)
                 }
             }
-            .buttonStyle(PressableButtonStyle())
         case .playlist(let item):
             NavigationLink(value: LibraryRoute.playlist(id: item.id)) {
-                CollectionRow(title: item.playlist.title, subtitle: "\(Localized.playlist) · \(Localized.songsCountOnly(item.tracks.count))") {
+                CollectionRow(title: item.playlist.title, subtitle: "\(Localized.playlist) · \(Localized.songsCountOnly(item.tracks.count))", artworkSize: 52) {
                     PlaylistTileCover(playlist: item.playlist, tracks: item.tracks, cornerRadius: 6)
                 }
             }
-            .buttonStyle(PressableButtonStyle())
         case .album(let item):
             NavigationLink(value: LibraryRoute.album(id: item.id)) {
-                CollectionRow(title: item.album.title, subtitle: [Localized.album, item.artistName].compactMap { $0 }.joined(separator: " · ")) {
+                CollectionRow(title: item.album.title, subtitle: [Localized.album, item.artistName].compactMap { $0 }.joined(separator: " · "), artworkSize: 52) {
                     AlbumThumb(track: item.artworkTrack)
                 }
             }
-            .buttonStyle(PressableButtonStyle())
         case .artist(let item):
             NavigationLink(value: LibraryRoute.artist(id: item.artist.id, name: item.artist.name)) {
-                CollectionRow(title: item.artist.name, subtitle: "\(Localized.artist) · \(Localized.songsCountOnly(item.songCount))") {
+                CollectionRow(title: item.artist.name, subtitle: "\(Localized.artist) · \(Localized.songsCountOnly(item.songCount))", artworkSize: 52) {
                     ArtistAvatar(name: item.artist.name, artworkTrack: item.artworkTrack)
                 }
             }
-            .buttonStyle(PressableButtonStyle())
         }
     }
 
@@ -877,32 +936,23 @@ struct LibraryView: View {
 struct CollectionRow<Artwork: View>: View {
     let title: String
     let subtitle: String
-    var pinned = false
+    var artworkSize: CGFloat = 64
     @ViewBuilder let artwork: () -> Artwork
-    @ObservedObject private var theme = ThemeStore.shared
 
     var body: some View {
         HStack(spacing: Design.Spacing.m) {
             artwork()
-                .frame(width: 64, height: 64)
+                .frame(width: artworkSize, height: artworkSize)
 
-            VStack(alignment: .leading, spacing: 3) {
+            VStack(alignment: .leading, spacing: artworkSize < 64 ? 1 : 3) {
                 Text(title)
                     .font(.body.weight(.semibold))
                     .foregroundStyle(.primary)
                     .lineLimit(1)
-                HStack(spacing: 4) {
-                    if pinned {
-                        Image(systemName: "pin.fill")
-                            .font(.caption2)
-                            .foregroundStyle(theme.accent)
-                            .accessibilityHidden(true)
-                    }
-                    Text(subtitle)
-                        .font(.subheadline)
-                        .foregroundStyle(.secondary)
-                        .lineLimit(1)
-                }
+                Text(subtitle)
+                    .font(.subheadline)
+                    .foregroundStyle(.secondary)
+                    .lineLimit(1)
             }
             Spacer(minLength: 0)
         }
@@ -2155,6 +2205,8 @@ struct SearchView: View {
                 }
             }
             .frame(maxWidth: horizontalSizeClass == .regular ? 1100 : .infinity, alignment: .leading)
+            // Stacco dal selettore delle categorie, che altrimenti tocca il primo titolo.
+            .padding(.top, searchFieldInTabBar ? Design.Spacing.m : 0)
             .padding(.bottom, Design.Spacing.xl)
         }
         .scrollDismissesKeyboard(.interactively)

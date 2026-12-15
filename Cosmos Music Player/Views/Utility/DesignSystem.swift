@@ -365,8 +365,9 @@ extension View {
     /// title on one line with the bar's buttons (settings, add...), all
     /// aligned. A large title sits on its own row under the buttons, so the
     /// icon and gear never lined up with it.
-    func cosmosTabHeader(_ title: String) -> some View {
-        modifier(CosmosTabHeader(title: title))
+    /// `largeTitle`: il titolo grande di sistema anche su iPhone, come nel Tracker.
+    func cosmosTabHeader(_ title: String, largeTitle: Bool = false) -> some View {
+        modifier(CosmosTabHeader(title: title, prefersLargeTitle: largeTitle))
     }
 }
 
@@ -401,6 +402,7 @@ struct CosmosLogo: View {
 
 private struct CosmosTabHeader: ViewModifier {
     let title: String
+    var prefersLargeTitle = false
     @Environment(\.horizontalSizeClass) private var horizontalSizeClass
     @Environment(\.isFoldableDisplay) private var isFoldable
 
@@ -410,7 +412,7 @@ private struct CosmosTabHeader: ViewModifier {
     /// sidebar there anyway; iPhone Duo keeps it, its sidebar usually tucked
     /// away.
     private var usesLargeTitle: Bool {
-        horizontalSizeClass == .regular && !isFoldable
+        prefersLargeTitle || (horizontalSizeClass == .regular && !isFoldable)
     }
 
     func body(content: Content) -> some View {
