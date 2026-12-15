@@ -7,6 +7,9 @@ import UIKit
 /// artista, play/pausa e avanti. Il vetro lo disegna il sistema.
 struct YeAccessoryPlayer: View {
     var transitionNamespace: Namespace.ID?
+    /// Barra ridotta (scorrendo, se "Riduci la barra" è attivo): l'accessorio sta in linea, stretto
+    /// tra le schede. Come Musica: solo copertina, titolo e play; artista e "avanti" spariscono.
+    var compact = false
     @ObservedObject private var engine = PlayerEngine.shared
     @State private var artwork: UIImage?
     @State private var artist: String?
@@ -22,14 +25,16 @@ struct YeAccessoryPlayer: View {
                     AppRouter.shared.isPlayerPresented = true
                 } label: {
                     HStack(spacing: 10) {
-                        ArtworkView(image: artwork, cornerRadius: 6)
-                            .frame(width: 32, height: 32)
+                        ArtworkView(image: artwork, cornerRadius: compact ? 5 : 6)
+                            .frame(width: compact ? 26 : 32, height: compact ? 26 : 32)
                             .modifier(YeTransitionSource(namespace: transitionNamespace))
                         VStack(alignment: .leading, spacing: 0) {
                             Text(track.title).font(.subheadline.weight(.semibold)).lineLimit(1)
                             // Un brano che non parte lo dice qui (il mini player di Cosmos aveva
                             // un banner, questo nella barra di iOS 26 no): al posto dell'artista.
-                            if let message = engine.playbackErrorMessage {
+                            if compact {
+                                // In linea c'è posto per una riga sola: il titolo.
+                            } else if let message = engine.playbackErrorMessage {
                                 Label(message, systemImage: "exclamationmark.triangle.fill")
                                     .font(.caption)
                                     .foregroundStyle(.orange)
@@ -66,26 +71,40 @@ struct YeAccessoryPlayer: View {
                 .buttonStyle(.plain)
                 .accessibilityLabel(engine.isPlaying ? ("Pausa" as LocalizedStringKey) : "Riproduci")
 
-                Button {
-                    UIImpactFeedbackGenerator(style: .light).impactOccurred()
-                    Task { await engine.nextTrack() }
-                } label: {
-                    Image(systemName: "forward.fill")
-                        .font(.body)
-                        .frame(width: 36, height: 36)
-                        .contentShape(Rectangle())
+                if !compact {
+                    Button {
+                        UIImpactFeedbackGenerator(style: .light).impactOccurred()
+                        Task { await engine.nextTrack() }
+                    } label: {
+                        Image(systemName: "forward.fill")
+                            .font(.body)
+                            .frame(width: 36, height: 36)
+                            .contentShape(Rectangle())
+                    }
+                    .buttonStyle(.plain)
+                    .symbolEffect(.bounce, options: .nonRepeating, value: track.stableId)
+                    .accessibilityLabel("Successivo")
                 }
-                .buttonStyle(.plain)
-                .symbolEffect(.bounce, options: .nonRepeating, value: track.stableId)
-                .accessibilityLabel("Successivo")
             }
-            .padding(.horizontal, 12)
+            .padding(.horizontal, compact ? 8 : 12)
             .task(id: track.stableId) {
                 artist = try? DatabaseManager.shared.getArtistDisplayName(
                     forTrackStableId: track.stableId, fallbackArtistId: track.artistId)
                 artwork = await ArtworkManager.shared.getArtwork(for: track)
             }
         }
+    }
+}
+
+/// Legge dove sta l'accessorio (sopra la barra o in linea con la barra ridotta) e lo passa al
+/// mini player. La posizione esiste solo da iOS 26, come l'accessorio stesso.
+@available(iOS 26.0, *)
+struct YeAccessoryPlacementPlayer: View {
+    var transitionNamespace: Namespace.ID?
+    @Environment(\.tabViewBottomAccessoryPlacement) private var placement
+
+    var body: some View {
+        YeAccessoryPlayer(transitionNamespace: transitionNamespace, compact: placement == .inline)
     }
 }
 
@@ -113,13 +132,13 @@ struct YeSystemTabBarModifier: ViewModifier {
             content
                 .tabBarMinimizeBehavior(minimize ? .onScrollDown : .never)
                 .tabViewBottomAccessory(isEnabled: hasTrack) {
-                    YeAccessoryPlayer(transitionNamespace: namespace)
+                    YeAccessoryPlacementPlayer(transitionNamespace: namespace)
                 }
         } else if enabled, #available(iOS 26.0, *) {
             if hasTrack {
                 content
                     .tabBarMinimizeBehavior(minimize ? .onScrollDown : .never)
-                    .tabViewBottomAccessory { YeAccessoryPlayer(transitionNamespace: namespace) }
+                    .tabViewBottomAccessory { YeAccessoryPlacementPlayer(transitionNamespace: namespace) }
             } else {
                 content.tabBarMinimizeBehavior(minimize ? .onScrollDown : .never)
             }
