@@ -70,10 +70,12 @@ final class TrackerModel {
     private func publish(_ key: String, eras: [YeEra], tab: YeTab) {
         YeMediaCache.shared.clear()
         loads[key] = .ready(eras, tab)
-        // L'indice vecchio resta valido finché arriva quello nuovo.
+        // L'indice vecchio resta valido finché arriva quello nuovo. Si rifà anche se era ancora in
+        // preparazione: chi lo aspetta non lo chiede una seconda volta.
+        let wanted = indexes[key] != nil || indexTasks[key] != nil
         indexTasks[key]?.cancel()
         indexTasks[key] = nil
-        if indexes[key] != nil { prepareIndex(key) }
+        if wanted { prepareIndex(key) }
     }
 
     /// Prepara l'indice della sezione fuori dal main, la prima volta che serve.

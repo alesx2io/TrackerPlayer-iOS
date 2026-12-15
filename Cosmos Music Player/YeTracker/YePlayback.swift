@@ -19,10 +19,19 @@ extension YePrefs {
 enum YePlayback {
     static let speeds: [Float] = [0.5, 0.75, 1, 1.25, 1.5, 1.75, 2]
 
-    private(set) static var speed: Float = {
+    private(set) static var speed = savedSpeed
+
+    private static var savedSpeed: Float {
         let saved = UserDefaults.standard.float(forKey: YePrefs.playbackSpeed)
         return saved == 0 ? 1 : min(max(saved, 0.5), 2)
-    }()
+    }
+
+    /// Dopo un ripristino: le impostazioni sono cambiate senza passare da `setSpeed`.
+    static func reloadSpeed() {
+        guard savedSpeed != speed else { return }
+        speed = savedSpeed
+        PlayerEngine.shared.yeSpeedDidChange()
+    }
 
     static func setSpeed(_ value: Float) {
         let value = min(max(value, 0.5), 2)

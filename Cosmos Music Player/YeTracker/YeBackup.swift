@@ -116,6 +116,9 @@ struct YeBackup: Codable, Sendable {
         }
         if let settings, let values = try PropertyListSerialization.propertyList(from: settings, format: nil) as? [String: Any] {
             for (key, value) in values where Self.isSetting(key) { UserDefaults.standard.set(value, forKey: key) }
+            // Il motore tiene in memoria la velocità, e i dati corretti a mano vanno riscritti nella libreria.
+            YePlayback.reloadSpeed()
+            YeTrackEdits.apply(to: try db.getTracksByStableIds(Array(YeTrackEdits.all.keys)))
         }
         NotificationCenter.default.post(name: NSNotification.Name("LibraryNeedsRefresh"), object: nil)
         NotificationCenter.default.post(name: NSNotification.Name("BackgroundColorChanged"), object: nil)

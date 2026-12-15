@@ -392,6 +392,11 @@ class FileCleanupManager: ObservableObject {
             var nonExistentTracks: [Track] = []
             
             for track in allTracks {
+                // Ye Player: a tracker song streams from the site, so its file is
+                // normally absent. Judged here it looked like a lost external
+                // file and was deleted with its favourite and playlist entries.
+                if YeTrackerStore.isTrackerPath(track.path) { continue }
+
                 let trackURL = URL(fileURLWithPath: track.path)
                 print("🧹 Checking track: \(trackURL.lastPathComponent)")
                 print("🧹   Path: \(trackURL.path)")
