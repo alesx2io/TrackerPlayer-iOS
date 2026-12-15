@@ -16,6 +16,8 @@ struct TrackerView: View {
     /// ridisegna a ogni fotogramma mentre si scorre (era la causa degli scatti).
     @State private var scrollPosition = YeScrollFraction()
     @Namespace private var chipBubble
+    /// Lo zoom di sistema dalla copertina di un'era alla sua pagina.
+    @Namespace private var eraZoom
     @State private var scrubTarget: String?
     @State private var query = ""
     @AppStorage(YePrefs.compactSections) private var compactSections = false
@@ -59,6 +61,8 @@ struct TrackerView: View {
             // La barra di sistema era difficile da afferrare sopra le copertine: al suo posto
             // una barra di scorrimento veloce per ere, con la sua area di tocco dedicata.
             .scrollIndicators(currentEras.count > 6 && query.isEmpty ? .hidden : .automatic)
+            // Trascina in giù per aggiornare, come nelle app di sistema (c'è anche "Aggiorna" nel menu ⋯).
+            .refreshable { await model.refresh(model.selected) }
             .yeTracksScrolling()
             .onScrollGeometryChange(for: CGFloat.self) { geo in
                 let range = geo.contentSize.height - geo.containerSize.height
@@ -116,6 +120,7 @@ struct TrackerView: View {
         .yeSingleSearch()
         .navigationDestination(for: YeEraRoute.self) { route in
             TrackerEraView(route: route)
+                .navigationTransition(.zoom(sourceID: route.era.id, in: eraZoom))
         }
         // Se la sezione aperta viene nascosta si passa alla prima visibile.
         .onChange(of: sectionHidden) {
@@ -164,7 +169,8 @@ struct TrackerView: View {
                                         .matchedGeometryEffect(id: "sectionBubble", in: chipBubble)
                                 }
                             }
-                            .yeGlassCapsule()
+                            // Il vetro resta alle barre: nel contenuto un fondo pieno di sistema.
+                            .background(isSelected ? AnyShapeStyle(.clear) : AnyShapeStyle(.fill.tertiary), in: Capsule())
                             .contentShape(Capsule())
                         }
                         .buttonStyle(YePressStyle())
@@ -172,7 +178,8 @@ struct TrackerView: View {
                     }
                     Menu { sectionMenuItems } label: { Image(systemName: "square.grid.3x3.fill") }
                         .menuOrder(.fixed)
-                        .yeGlassButton()
+                        .buttonStyle(.bordered)
+                        .buttonBorderShape(.circle)
                         .accessibilityLabel("Tutte le sezioni")
                 }
                 .padding(.horizontal)
@@ -202,6 +209,9 @@ struct TrackerView: View {
 
     /// Menu compatto: un menu nativo che si apre sul pulsante stesso, in alto a sinistra,
     /// con la sezione attuale spuntata e il numero di brani sotto il nome.
+    /// Il pulsante sta nel contenuto che scorre, quindi niente vetro: il fondo pieno di sistema
+    /// (`.bordered`). Il vetro resta alle barre. (Il menu sul titolo, `toolbarTitleMenu`, è stato
+    /// provato: con il titolo grande di iOS 26 non si apre.)
     private var compactSelector: some View {
         let section = yeSection(for: model.selected)
         return HStack {
@@ -217,7 +227,8 @@ struct TrackerView: View {
                 .padding(.horizontal, 6).padding(.vertical, 2)
             }
             .menuOrder(.fixed)
-            .yeGlassButton()
+            .buttonStyle(.bordered)
+            .buttonBorderShape(.capsule)
             .accessibilityLabel("Sezione \(section.label), cambia sezione")
             Spacer(minLength: 0)
         }
@@ -244,7 +255,7 @@ struct TrackerView: View {
             ContentUnavailableView {
                 Label("Impossibile caricare il tracker", systemImage: "wifi.exclamationmark")
             } description: { Text(message) } actions: {
-                Button("Riprova") { model.load(model.selected, force: true) }.yeGlassButton(prominent: true)
+                Button("Riprova") { model.load(model.selected, force: true) }.buttonStyle(.borderedProminent)
             }
         case .ready(let eras, let tab):
             if !query.trimmingCharacters(in: .whitespaces).isEmpty {
@@ -265,7 +276,7 @@ struct TrackerView: View {
                     .font(.footnote).foregroundStyle(.secondary)
                 Spacer(minLength: 0)
                 // Due pulsanti tondi della stessa misura (40 pt, quasi l'altezza del selettore
-                // delle sezioni): Riproduci pieno nel colore del tema, Casuale di vetro.
+                // delle sezioni): Riproduci pieno nel colore del tema, Casuale con il fondo di sistema.
                 Button {
                     model.play(eras.flatMap { era in era.allTracks.map { ($0, era) } }, tab: tab)
                 } label: {
@@ -284,7 +295,7 @@ struct TrackerView: View {
                     Image(systemName: "shuffle")
                         .font(.system(size: 16, weight: .semibold))
                         .frame(width: 40, height: 40)
-                        .yeGlassCapsule()
+                        .background(.fill.tertiary, in: Circle())
                         .contentShape(Circle())
                 }
                 .buttonStyle(YePressStyle())
@@ -297,6 +308,7 @@ struct TrackerView: View {
                 ForEach(eras) { era in
                     NavigationLink(value: YeEraRoute(sectionKey: model.selected, era: era)) {
                         EraCard(era: era, columns: gridColumns)
+                            .matchedTransitionSource(id: era.id, in: eraZoom)
                     }
                     .buttonStyle(YePressStyle())
                     .modifier(YeEntranceIf(enabled: gridColumns <= 2))
@@ -320,13 +332,14 @@ struct TrackerView: View {
                     Button { model.play(pairs, tab: tab) } label: {
                         Label("Riproduci", systemImage: "play.fill").lineLimit(1).frame(maxWidth: .infinity)
                     }
-                    .yeGlassButton(prominent: true)
+                    .buttonStyle(.borderedProminent)
                     Button { model.play(pairs, tab: tab, shuffle: true) } label: {
                         Label("Casuale", systemImage: "shuffle").lineLimit(1).frame(maxWidth: .infinity)
                     }
-                    .yeGlassButton()
+                    .buttonStyle(.bordered)
                 }
                 .controlSize(.large)
+                .buttonBorderShape(.capsule)
                 .disabled(playable == 0)
             }
             .padding(.horizontal).padding(.bottom, 6)
@@ -357,14 +370,6 @@ struct TrackerView: View {
                 }
             }
         }
-    }
-}
-
-/// Stile delle schede delle sezioni: vetro, con quella selezionata in evidenza.
-private struct SectionChipStyle: ViewModifier {
-    var selected: Bool
-    func body(content: Content) -> some View {
-        content.yeGlassButton(prominent: selected)
     }
 }
 

@@ -56,6 +56,20 @@ final class TrackerModel {
         }
     }
 
+    /// Come `load(_:force: true)`, ma finisce quando la sezione è ricaricata: serve al
+    /// "trascina per aggiornare", che tiene la rotella finché il lavoro non è finito.
+    func refresh(_ key: String) async {
+        do {
+            let repo = YeTrackerRepository.shared
+            let tab = try await repo.refresh(key)
+            let eras = await repo.eras(for: key, tab: tab)
+            loads[key] = .ready(eras, tab)
+        } catch {
+            if case .ready = loads[key] { return }
+            loads[key] = .failed(error.localizedDescription)
+        }
+    }
+
     /// Riproduce `start` mettendo in coda tutti i brani riproducibili di `tracks` (di un'era).
     func play(_ tracks: [YeTrack], era: YeEra, tab: YeTab, start: YeTrack? = nil, shuffle: Bool = false) {
         play(tracks.map { ($0, era) }, tab: tab, start: start, shuffle: shuffle)
