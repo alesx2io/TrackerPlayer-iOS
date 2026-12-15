@@ -63,6 +63,7 @@ struct TrackerEraView: View {
             .padding(.bottom, 24)
         }
         .yeTracksScrolling()
+        .modifier(YeSwipeActionsContainer())
         .background { background(era) }
         .navigationTitle(era.name)
         .navigationBarTitleDisplayMode(.inline)
@@ -169,12 +170,17 @@ struct TrackerEraView: View {
                 Button {
                     if let tab { model.play(era.allTracks, era: era, tab: tab) }
                 } label: { Label("Riproduci", systemImage: "play.fill").frame(maxWidth: .infinity) }
-                    .yeGlassButton(prominent: true)
+                    .buttonStyle(.borderedProminent)
                 Button {
                     if let tab { model.play(era.allTracks, era: era, tab: tab, shuffle: true) }
                 } label: { Label("Casuale", systemImage: "shuffle").frame(maxWidth: .infinity) }
-                    .yeGlassButton()
+                    .buttonStyle(.bordered)
+                    // Neutro (fondo grigio, testo normale): col colore del tema si leggeva appena
+                    // sulla pagina dell'era colorata.
+                    .tint(.primary)
             }
+            // Pulsanti pieni come in Musica: stanno nel contenuto, il vetro resta alle barre.
+            .buttonBorderShape(.capsule)
             .controlSize(.large)
             .disabled(playable == 0)
             .padding(.horizontal, 20)
@@ -191,7 +197,7 @@ struct TrackerEraView: View {
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .padding(16)
-                .yeGlassBackground(cornerRadius: 20)
+                .background(.fill.tertiary, in: RoundedRectangle(cornerRadius: 20, style: .continuous))
                 .padding(.horizontal, 20)
                 .contentShape(Rectangle())
                 .onTapGesture { withAnimation(.snappy) { expanded.toggle() } }
@@ -304,6 +310,32 @@ struct TrackRow: View {
         }
         .buttonStyle(.plain)
         .contextMenu { menuItems(file: file, state: state, playable: playable) }
+        // Scorrimenti laterali (attivi da iOS 27 grazie a swipeActionsContainer sulla pagina):
+        // a destra "Aggiungi a playlist", a sinistra il download. Sono le stesse azioni del menu ⋯.
+        .swipeActions(edge: .leading, allowsFullSwipe: true) {
+            if playable, let file {
+                Button { addToPlaylist(file) } label: { Label("Aggiungi a playlist", systemImage: "text.badge.plus") }
+                    .tint(.accentColor)
+            }
+        }
+        .swipeActions(edge: .trailing, allowsFullSwipe: true) {
+            if let file {
+                switch state {
+                case .downloaded:
+                    Button(role: .destructive) { downloads.remove(file.id) } label: {
+                        Label("Rimuovi download", systemImage: "trash")
+                    }
+                case .downloading:
+                    Button { downloads.cancel(file.id) } label: { Label("Annulla download", systemImage: "xmark.circle") }
+                        .tint(.gray)
+                case .none, .failed:
+                    Button {
+                        downloads.download(file: file, track: track, era: era, section: yeSection(for: sectionKey).label)
+                    } label: { Label("Scarica", systemImage: "arrow.down.circle") }
+                        .tint(.blue)
+                }
+            }
+        }
         .fullScreenCover(item: $viewer) { YeMediaViewer(items: $0.items, start: $0.start) }
         .sheet(item: $playlistRequest) { YeAddToPlaylistSheet(stableIds: $0.stableIds) }
         .sheet(isPresented: $showInfo) {
@@ -503,6 +535,18 @@ struct YeTrackInfoSheet: View {
             } label: { Image(systemName: "arrow.down.circle").font(.title3) }
             .buttonStyle(.borderless)
             .accessibilityLabel("Scarica")
+        }
+    }
+}
+
+/// `swipeActionsContainer()` (iOS 27): attiva gli `swipeActions` delle righe anche fuori da una
+/// `List`. Prima di iOS 27 non fa nulla e restano il menu ⋯ e il menu contestuale.
+struct YeSwipeActionsContainer: ViewModifier {
+    func body(content: Content) -> some View {
+        if #available(iOS 27.0, *) {
+            content.swipeActionsContainer()
+        } else {
+            content
         }
     }
 }

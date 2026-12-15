@@ -64,6 +64,8 @@ struct TrackerView: View {
             // Trascina in giù per aggiornare, come nelle app di sistema (c'è anche "Aggiorna" nel menu ⋯).
             .refreshable { await model.refresh(model.selected) }
             .yeTracksScrolling()
+            // Scorrimenti sulle righe della vista Elenco e dei risultati (iOS 27).
+            .modifier(YeSwipeActionsContainer())
             .onScrollGeometryChange(for: CGFloat.self) { geo in
                 let range = geo.contentSize.height - geo.containerSize.height
                 return range > 0 ? max(0, min(1, (geo.contentOffset.y + geo.contentInsets.top) / range)) : 0
