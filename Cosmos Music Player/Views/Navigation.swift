@@ -525,14 +525,15 @@ struct RootTabView: View {
                     stack(for: .search) {
                         SearchView(searchFieldInTabBar: searchFieldInTabBar, allTracks: tracks)
                     }
+                    // Solo qui: sulla TabView il campo compariva anche in Home e Libreria.
+                    .modifier(YeSearchField(active: searchFieldInTabBar, prompt: Localized.searchYourMusicLibrary))
                 }
                 .customizationID("cosmos.tab.search")
             }
         }
         .tabViewCustomization($tabCustomization)
-        // Con la barra di sistema la scheda Ricerca diventa il campo di ricerca in basso, come in
-        // Musica: per questo `.searchable` sta sulla TabView (iOS 26+).
-        .modifier(YeSearchField(active: searchFieldInTabBar, prompt: Localized.searchYourMusicLibrary, activatesOnSearchTab: true))
+        // Con la barra di sistema la scheda Ricerca diventa il campo di ricerca in basso, come in Musica.
+        .modifier(YeTabSearchActivation(enabled: searchFieldInTabBar))
     }
 
     /// Campo di ricerca nella barra delle schede: barra di sistema (iPhone) su iOS 26 o più recente.

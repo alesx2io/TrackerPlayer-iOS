@@ -121,12 +121,10 @@ final class YeSearchModel {
 }
 
 /// Campo di ricerca di sistema con categorie (ambiti) e filtri (gettoni). `active` = false lascia
-/// la vista com'è: il campo va messo in un solo punto (TabView oppure pagina).
+/// la vista com'è: il campo va messo in un solo punto (scheda Ricerca oppure pagina).
 struct YeSearchField: ViewModifier {
     var active: Bool
     var prompt: String
-    /// Sulla TabView: la ricerca si attiva selezionando la scheda Ricerca (come in Musica).
-    var activatesOnSearchTab = false
     @Bindable private var search = YeSearchModel.shared
 
     func body(content: Content) -> some View {
@@ -159,7 +157,6 @@ struct YeSearchField: ViewModifier {
                         Text(category.localizedString).tag(category)
                     }
                 }
-                .modifier(YeTabSearchActivation(enabled: activatesOnSearchTab))
         } else {
             content
         }
