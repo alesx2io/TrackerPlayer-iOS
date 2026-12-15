@@ -56,7 +56,7 @@ struct YeAccessoryPlayer: View {
                 } label: {
                     // In streaming, mentre arrivano i dati, una rotella al posto della pausa.
                     Group {
-                        if engine.isBuffering && engine.isPlaying {
+                        if engine.showsWaiting {
                             // Stesso colore delle icone accanto, non il colore d'accento.
                             ProgressView().tint(.primary)
                         } else {

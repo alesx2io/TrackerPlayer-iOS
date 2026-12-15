@@ -140,6 +140,10 @@ class PlayerEngine: NSObject, ObservableObject {
     /// Ye Player: the current song is streaming and waiting for data (slow network).
     /// The transport still says "playing"; the controls show a spinner instead.
     @Published private(set) var isBuffering = false
+    /// true mentre si scarica per intero un brano del tracker che non si può riprodurre in streaming.
+    @Published private(set) var isFetchingFile = false
+    /// Il player mostra la rotella al posto di play/pausa.
+    var showsWaiting: Bool { isFetchingFile || (isBuffering && isPlaying) }
     @Published var playbackQueue: [Track] = []
     @Published var currentIndex = 0
     // Repeat and shuffle are written to the saved state the moment they
@@ -465,6 +469,12 @@ class PlayerEngine: NSObject, ObservableObject {
             print(buffering ? "⏳ Streaming in attesa di dati" : "▶️ Streaming: dati arrivati")
             self.isBuffering = buffering
             self.updateNowPlayingElapsedTime()
+        }
+        // Ascoltato abbastanza da volerlo tenere: dal prossimo ascolto parte dal file locale.
+        sfbAudioManager.onStreamListened = { [weak self] in
+            guard let track = self?.currentTrack else { return }
+            let url = DatabaseManager.localFileURL(forStoredPath: track.path)
+            Task { await YeTrackerStore.shared.keepStreamed(url) }
         }
         sfbAudioManager.onPlaybackStalled = { [weak self] in
             Task { @MainActor [weak self] in
@@ -2631,6 +2641,7 @@ class PlayerEngine: NSObject, ObservableObject {
         // the transport state the newer selection now owns.
         guard isCurrentLoad(generation) else { return false }
         isLoadingTrack = true
+        if isFetchingFile { isFetchingFile = false }
         print("🔄 Starting load process for: \(track.title)")
 
         // Stop current playback and clean up
@@ -2719,7 +2730,37 @@ class PlayerEngine: NSObject, ObservableObject {
                 }
                 guard isCurrentLoad(generation) else { return false }
                 if yeStreamRemote == nil {
-                    try await YeTrackerStore.shared.ensureDownloaded(url)
+                    try await yeFetchWholeFile(url, generation: generation)
+                }
+            }
+
+            // Alcuni file AVFoundation non li apre (per esempio certi WAV esportati da FL Studio),
+            // il motore completo sì: se lo streaming non parte per colpa del file, e non della
+            // rete, si scarica il brano e si continua come per un file locale.
+            var yeStreamRejected = false
+            if let remote = yeStreamRemote {
+                print("📡 Streaming dal tracker: \(track.title)")
+                stopNativeEngineForSFBHandover()
+                do {
+                    try await sfbAudioManager.load(url: remote)
+                } catch {
+                    guard isCurrentLoad(generation) else { return false }
+                    try Task.checkCancellation()
+                    if error is CancellationError || (error as? URLError)?.code == .cancelled || yeIsNetworkError(error) {
+                        throw error
+                    }
+                    print("📡 Streaming rifiutato, scarico il file: \(track.title) (\(error.localizedDescription))")
+                    sfbAudioManager.stop()
+                    yeStreamRemote = nil
+                    yeStreamRejected = true
+                    try await yeFetchWholeFile(url, generation: generation)
+                }
+                guard isCurrentLoad(generation) else {
+                    if !yeStreamRejected, sfbAudioManager.loadedURL == remote,
+                       !playbackIdentity(currentTrack?.stableId, matches: track.stableId) {
+                        sfbAudioManager.stop()
+                    }
+                    return false
                 }
             }
 
@@ -2741,19 +2782,9 @@ class PlayerEngine: NSObject, ObservableObject {
 
             // Remember whether the PREVIOUS track played through SFBAudioEngine -
             // the session/engine reset below is only needed for that switch
-            let wasUsingSFBEngine = usingSFBEngine
+            let wasUsingSFBEngine = usingSFBEngine || yeStreamRejected
 
-            if let remote = yeStreamRemote {
-                print("📡 Streaming dal tracker: \(track.title)")
-                stopNativeEngineForSFBHandover()
-                try await sfbAudioManager.load(url: remote)
-                guard isCurrentLoad(generation) else {
-                    if sfbAudioManager.loadedURL == remote,
-                       !playbackIdentity(currentTrack?.stableId, matches: track.stableId) {
-                        sfbAudioManager.stop()
-                    }
-                    return false
-                }
+            if yeStreamRemote != nil {
                 usingSFBEngine = true
                 audioFile = nil
                 duration = sfbAudioManager.duration > 0
@@ -2971,6 +3002,14 @@ class PlayerEngine: NSObject, ObservableObject {
             }
             return false
         }
+    }
+
+    /// Scarica il brano intero mostrando l'attesa nel player. Un caricamento più recente azzera da
+    /// solo l'indicatore, quindi qui si spegne soltanto se questo è ancora quello attuale.
+    private func yeFetchWholeFile(_ url: URL, generation: UInt64) async throws {
+        isFetchingFile = true
+        defer { if isCurrentLoad(generation) { isFetchingFile = false } }
+        try await YeTrackerStore.shared.ensureDownloaded(url)
     }
 
     private func openNativeAudioFile(at url: URL, qos: DispatchQoS.QoSClass = .userInitiated) async throws -> AVAudioFile {

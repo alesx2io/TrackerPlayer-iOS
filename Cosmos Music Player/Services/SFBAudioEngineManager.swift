@@ -112,6 +112,8 @@ class SFBAudioEngineManager: NSObject, ObservableObject, AudioPlayer.Delegate {
     fileprivate var yeStreamStatusObservation: NSKeyValueObservation?
     /// Ye Player: lo streaming aspetta dati dalla rete (buffering). Il motore lo inoltra all'interfaccia.
     var onStreamBufferingChanged: ((Bool) -> Void)?
+    /// Una volta per brano in streaming, dopo 20 secondi di ascolto (o metà brano).
+    var onStreamListened: (() -> Void)?
     /// true mentre il brano attuale arriva in streaming (niente EQ né passaggio senza pause).
     var isStreaming: Bool { yeStream != nil }
     private var updateTimer: Timer?
@@ -2241,12 +2243,17 @@ extension SFBAudioEngineManager {
                 self.onStreamBufferingChanged?(waiting)
             }
         }
+        var listened = false
         yeStreamTimeObserver = player.addPeriodicTimeObserver(
             forInterval: CMTime(seconds: 0.1, preferredTimescale: 600), queue: .main
         ) { [weak self] time in
             MainActor.assumeIsolated {
                 guard let self, self.yeStream === player, time.seconds.isFinite else { return }
                 self.currentTime = self.duration > 0 ? min(time.seconds, self.duration) : time.seconds
+                if !listened, time.seconds >= (self.duration > 0 ? min(20, self.duration / 2) : 20) {
+                    listened = true
+                    self.onStreamListened?()
+                }
             }
         }
         print("📡 Streaming pronto: \(url.lastPathComponent) (\(Int(duration))s)")

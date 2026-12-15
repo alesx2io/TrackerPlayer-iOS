@@ -84,13 +84,14 @@ actor YeTrackerStore {
     }
 
     /// Scarica il brano se non è ancora in cache. Chiamato dal player prima di aprire il file.
-    func ensureDownloaded(_ url: URL) async throws {
+    /// [onlyOnWiFi]: non parte su rete cellulare né in Risparmio dati.
+    func ensureDownloaded(_ url: URL, onlyOnWiFi: Bool = false) async throws {
         guard Self.isTrackerPath(url.path), !FileManager.default.fileExists(atPath: url.path) else { return }
         let id = (url.lastPathComponent as NSString).deletingPathExtension
         if let running = downloads[id] { return try await running.value }
         guard let remote = registry[id].flatMap(URL.init(string:)) else { throw URLError(.fileDoesNotExist) }
         let task = Task { () throws -> Void in
-            try await self.fetch(remote, to: url)
+            try await self.fetch(remote, to: url, onlyOnWiFi: onlyOnWiFi)
         }
         downloads[id] = task
         defer { downloads[id] = nil }
@@ -118,17 +119,52 @@ actor YeTrackerStore {
         }
     }
 
+    /// Salva il brano che si sta ascoltando in streaming, così il prossimo ascolto parte dal file
+    /// locale (con equalizzatore e passaggio senza pause). È un secondo download, quindi solo in
+    /// Wi-Fi e non in Risparmio energetico.
+    func keepStreamed(_ url: URL) async {
+        guard !ProcessInfo.processInfo.isLowPowerModeEnabled, Self.isTrackerPath(url.path) else { return }
+        do {
+            try await ensureDownloaded(url, onlyOnWiFi: true)
+            print("💾 Brano in streaming salvato: \(url.lastPathComponent)")
+        } catch {
+            print("⚠️ Brano in streaming non salvato: \(url.lastPathComponent) \(error.localizedDescription)")
+        }
+    }
+
     private func finishPrefetch(_ id: String) { prefetching.remove(id) }
 
     /// Scarica [remote] in [destination] con una sola connessione, come fa Android: il server
     /// del tracker è della comunità, niente download a pezzi in parallelo.
-    private func fetch(_ remote: URL, to destination: URL) async throws {
-        let (temp, response) = try await session.download(from: remote)
+    private func fetch(_ remote: URL, to destination: URL, onlyOnWiFi: Bool) async throws {
+        var request = URLRequest(url: remote)
+        request.allowsExpensiveNetworkAccess = !onlyOnWiFi
+        request.allowsConstrainedNetworkAccess = !onlyOnWiFi
+        let (temp, response) = try await downloadResuming(request)
         if let http = response as? HTTPURLResponse, !(200..<300).contains(http.statusCode) {
-            throw URLError(.badServerResponse)
+            // 404 e simili: manca il file, il server risponde. Non è un problema di rete.
+            throw URLError((400..<500).contains(http.statusCode) ? .fileDoesNotExist : .badServerResponse)
         }
         try? FileManager.default.removeItem(at: destination)
         try FileManager.default.moveItem(at: temp, to: destination)
+    }
+
+    /// Scarica e, se la connessione cade a metà, riprende da dove era arrivata (al massimo due volte).
+    private func downloadResuming(_ request: URLRequest) async throws -> (URL, URLResponse) {
+        var resumeData: Data?
+        var attempt = 0
+        while true {
+            do {
+                if let resumeData { return try await session.download(resumeFrom: resumeData) }
+                return try await session.download(for: request)
+            } catch let error as URLError {
+                guard attempt < 2, error.code == .timedOut || error.code == .networkConnectionLost,
+                      let data = error.downloadTaskResumeData else { throw error }
+                resumeData = data
+                attempt += 1
+                print("📥 Download interrotto, riprendo (\(attempt)): \(request.url?.lastPathComponent ?? "")")
+            }
+        }
     }
 
     /// La copertina dell'era in cache (le immagini di yetracker.cc pesano ~2,5 MB).
