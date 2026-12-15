@@ -75,7 +75,7 @@ actor YeTrackerRepository {
 
     private var extras: [String: any Sendable] = [:]
 
-    /// Sezioni senza brani (Art, Tracklists, Groupbuys): prima dalla cache, poi dalla rete.
+    /// Sezioni senza brani (Art, Tracklists, Groupbuys, Samples): prima dalla cache, poi dalla rete.
     func extra<T: Decodable & Sendable>(_ key: String, as type: T.Type, refresh: Bool = false) async throws -> YeSectionTab<T> {
         if !refresh, let cached = extras[key] as? YeSectionTab<T> { return cached }
         if !refresh, let cached: YeSectionTab<T> = try? await fetch(tabURL(key), policy: .returnCacheDataDontLoad) {

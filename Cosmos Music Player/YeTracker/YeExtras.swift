@@ -90,6 +90,35 @@ struct YeGroupBuyEntry: Decodable, Sendable, Hashable {
     }
 }
 
+/// Un brano e i campionamenti che usa.
+struct YeSampleEntry: Decodable, Sendable, Hashable {
+    var era: String?
+    var name: YeTrackName?
+    var sources: [YeSampleSource]?
+    var links: [String]?
+    var status: String?
+
+    var title: String { name?.title?.nilIfEmpty ?? name?.raw ?? "???" }
+    var subtitle: String? { name?.altTitles?.joined(separator: " ").nilIfEmpty }
+
+    /// I campionamenti con il link giusto. Il sito a volte ripete lo stesso link su più voci e ne
+    /// lascia uno fuori; `links` invece li ha tutti nell'ordine giusto: in quel caso si usa l'ordine.
+    var linkedSources: [(source: YeSampleSource, url: URL?)] {
+        let sources = sources ?? [], links = links ?? []
+        let used = Set(sources.compactMap(\.link))
+        let byOrder = sources.count == links.count && links.contains { !used.contains($0) }
+        return sources.enumerated().map { index, source in
+            (source, (byOrder ? links[index] : source.link).flatMap(URL.init(string:)))
+        }
+    }
+}
+
+struct YeSampleSource: Decodable, Sendable, Hashable {
+    var source: String?
+    var type: String?
+    var link: String?
+}
+
 /// File imgur.gg collegati a una voce qualsiasi (stessa logica dei brani).
 func yeMediaFiles(links: [String]?, files: [String: YeFile]) -> [YeMediaFile] {
     YeTrack(name: YeTrackName(), links: links).mediaFiles(files)
@@ -148,7 +177,8 @@ struct YeExtraSectionView: View {
         case .art: YeArtSectionView(query: query)
         case .tracklists: YeTracklistsSectionView(query: query)
         case .groupbuys: YeGroupBuysSectionView(query: query)
-        default: EmptyView()
+        case .samples: YeSamplesSectionView(query: query)
+        case .tracks: EmptyView()
         }
     }
 }
@@ -220,7 +250,7 @@ struct YeArtSectionView: View {
                 }
             }
         }
-        .task { await loader.load() }
+        .task(id: TrackerModel.shared.extraVersion) { await loader.load() }
         .fullScreenCover(item: $viewer) { request in
             YeMediaViewer(items: request.items, start: request.start)
         }
@@ -280,7 +310,7 @@ struct YeTracklistsSectionView: View {
                     .presentationDragIndicator(.visible)
             }
         }
-        .task { await loader.load() }
+        .task(id: TrackerModel.shared.extraVersion) { await loader.load() }
     }
 
     private func row(_ entry: YeTracklistEntry) -> some View {
@@ -417,7 +447,7 @@ struct YeGroupBuysSectionView: View {
                     .presentationDragIndicator(.visible)
             }
         }
-        .task { await loader.load() }
+        .task(id: TrackerModel.shared.extraVersion) { await loader.load() }
     }
 
     private func row(_ entry: YeGroupBuyEntry) -> some View {
@@ -491,6 +521,79 @@ struct YeGroupBuySheet: View {
             .navigationBarTitleDisplayMode(.inline)
         }
         .fullScreenCover(item: $viewer) { YeMediaViewer(items: $0.items, start: $0.start) }
+    }
+}
+
+// MARK: - Samples
+
+struct YeSamplesSectionView: View {
+    var query: String
+    @State private var loader = YeExtraLoader<YeSampleEntry>(key: "samples")
+
+    var body: some View {
+        YeExtraStateView(loader: loader) { tab in
+            let q = query.trimmingCharacters(in: .whitespaces).lowercased()
+            let entries = tab.entries.filter { e in
+                q.isEmpty || ([e.name?.raw, e.era] + (e.sources ?? []).map(\.source))
+                    .compactMap { $0?.lowercased() }.contains { $0.contains(q) }
+            }
+            LazyVStack(alignment: .leading, spacing: 0) {
+                Text("\(entries.count) brani con campionamenti").font(.footnote).foregroundStyle(.secondary).padding(.horizontal, 20)
+                ForEach(yeGroupedByEra(entries) { $0.era }, id: \.0) { era, group in
+                    YeEraHeader(title: era, count: group.count)
+                    ForEach(group, id: \.self) { entry in
+                        YeSampleRow(entry: entry).yeEntrance()
+                    }
+                }
+            }
+        }
+        .task(id: TrackerModel.shared.extraVersion) { await loader.load() }
+    }
+}
+
+/// Il brano e sotto i suoi campionamenti; quelli con un link si aprono nel browser.
+private struct YeSampleRow: View {
+    var entry: YeSampleEntry
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 2) {
+            HStack(alignment: .firstTextBaseline, spacing: 8) {
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(entry.title).font(.body.weight(.medium))
+                    if let sub = entry.subtitle { Text(sub).font(.caption).foregroundStyle(.secondary) }
+                }
+                Spacer(minLength: 0)
+                YeChips(values: [entry.status]).fixedSize()
+            }
+            .accessibilityElement(children: .combine)
+            ForEach(Array(entry.linkedSources.enumerated()), id: \.offset) { _, item in
+                let source = item.source
+                if let url = item.url {
+                    Link(destination: url) { label(source, linked: true) }.buttonStyle(.plain)
+                } else {
+                    label(source, linked: false)
+                }
+            }
+            Divider().padding(.top, 6)
+        }
+        .padding(.horizontal, 20).padding(.top, 8)
+    }
+
+    private func label(_ source: YeSampleSource, linked: Bool) -> some View {
+        HStack(spacing: 12) {
+            Image(systemName: linked ? "arrow.up.right.square" : "waveform")
+                .foregroundStyle(linked ? AnyShapeStyle(.tint) : AnyShapeStyle(.secondary))
+                .frame(width: 24)
+                .accessibilityHidden(true)
+            VStack(alignment: .leading, spacing: 1) {
+                Text(source.source?.nilIfEmpty ?? "???").font(.subheadline)
+                if let type = source.type?.nilIfEmpty { Text(type).font(.caption).foregroundStyle(.secondary) }
+            }
+            Spacer(minLength: 0)
+        }
+        .frame(minHeight: 44)
+        .contentShape(Rectangle())
+        .accessibilityElement(children: .combine)
     }
 }
 

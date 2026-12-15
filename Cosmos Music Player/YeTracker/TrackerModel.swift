@@ -12,6 +12,8 @@ final class TrackerModel {
     var loads: [String: Load] = [:]
     var counts: [String: Int] = [:]
     var lastUpdated: String?
+    /// Cambia quando una sezione senza brani è stata riscaricata: la sua vista si rilegge.
+    private(set) var extraVersion = 0
     /// File audio in preparazione (download in corso prima della riproduzione).
     var preparing: String?
     var errorMessage: String?
@@ -41,6 +43,10 @@ final class TrackerModel {
     }
 
     func load(_ key: String, force: Bool = false) {
+        if yeSection(for: key).kind != .tracks {
+            if force { Task { await refresh(key) } }
+            return
+        }
         if !force, let current = loads[key], case .ready = current { return }
         if loads[key] == nil { loads[key] = .loading }
         Task {
@@ -83,6 +89,8 @@ final class TrackerModel {
     /// Come `load(_:force: true)`, ma finisce quando la sezione è ricaricata: serve al
     /// "trascina per aggiornare", che tiene la rotella finché il lavoro non è finito.
     func refresh(_ key: String) async {
+        let kind = yeSection(for: key).kind
+        if kind != .tracks { return await refreshExtra(key, kind: kind) }
         do {
             let repo = YeTrackerRepository.shared
             let tab = try await repo.refresh(key)
@@ -92,6 +100,21 @@ final class TrackerModel {
             if case .ready = loads[key] { return }
             loads[key] = .failed(error.localizedDescription)
         }
+    }
+
+    /// Riscarica una sezione senza brani. Senza rete resta quello che si vede già.
+    private func refreshExtra(_ key: String, kind: YeSectionKind) async {
+        let repo = YeTrackerRepository.shared
+        do {
+            switch kind {
+            case .art: _ = try await repo.extra(key, as: YeArtEntry.self, refresh: true)
+            case .tracklists: _ = try await repo.extra(key, as: YeTracklistEntry.self, refresh: true)
+            case .groupbuys: _ = try await repo.extra(key, as: YeGroupBuyEntry.self, refresh: true)
+            case .samples: _ = try await repo.extra(key, as: YeSampleEntry.self, refresh: true)
+            case .tracks: return
+            }
+            extraVersion += 1
+        } catch {}
     }
 
     /// Riproduce `start` mettendo in coda tutti i brani riproducibili di `tracks` (di un'era).

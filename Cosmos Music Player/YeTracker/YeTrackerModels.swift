@@ -222,11 +222,12 @@ let yeSections: [YeSection] = [
     YeSection(key: "misc", label: "Misc", emoji: "🗃"),
 ]
 
-/// Sezioni senza brani da riprodurre: immagini, scalette, raccolte fondi.
+/// Sezioni senza brani da riprodurre: immagini, scalette, raccolte fondi, campionamenti.
 let yeExtraSections: [YeSection] = [
     YeSection(key: "art", label: "Art", emoji: "🖼", kind: .art),
     YeSection(key: "tracklists", label: "Tracklists", emoji: "📋", kind: .tracklists),
     YeSection(key: "groupbuys", label: "Groupbuys", emoji: "💰", kind: .groupbuys),
+    YeSection(key: "samples", label: "Samples", emoji: "🎙", kind: .samples),
 ]
 
 let yeAllSections = yeSections + yeExtraSections
