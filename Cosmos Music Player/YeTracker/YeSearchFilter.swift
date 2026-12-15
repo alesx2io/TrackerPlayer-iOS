@@ -37,7 +37,7 @@ struct YeSearchFilter: Equatable {
     /// Un file del tracker per id (es. un download).
     @MainActor func matches(fileId: String?, extraSections: Set<String> = []) -> Bool {
         if downloaded {
-            guard let fileId, YeDownloadCenter.shared.state(fileId) == .downloaded else { return false }
+            guard let fileId, YeDownloadCenter.shared.downloaded.contains(fileId) else { return false }
         }
         guard needsTrackerData else { return true }
         guard let fileId else { return false }

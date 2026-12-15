@@ -261,12 +261,23 @@ struct TrackerView: View {
             }
         case .ready(let eras, let tab):
             if !query.trimmingCharacters(in: .whitespaces).isEmpty {
-                searchResults(eras: eras, tab: tab)
+                indexed { TrackerSearchResults(index: $0, sectionKey: model.selected, query: query).id(model.selected) }
             } else if viewModeTick >= 0 && viewMode == .list {  // viewModeTick: ridisegna al cambio
-                sectionList(eras: eras, tab: tab)
+                indexed { sectionList($0) }
             } else {
                 eraGrid(eras, tab: tab)
             }
+        }
+    }
+
+    /// Elenco e ricerca usano l'indice della sezione, preparato la prima volta che serve.
+    @ViewBuilder
+    private func indexed(@ViewBuilder _ content: (YeSectionIndex) -> some View) -> some View {
+        if let index = model.indexes[model.selected] {
+            content(index)
+        } else {
+            ProgressView().frame(maxWidth: .infinity, minHeight: 300)
+                .task(id: model.selected) { model.prepareIndex(model.selected) }
         }
     }
 
@@ -323,54 +334,78 @@ struct TrackerView: View {
     }
 
     /// Vista Elenco: tutti i brani della sezione, uno sotto l'altro, con le ere come intestazioni.
-    private func sectionList(eras: [YeEra], tab: YeTab) -> some View {
-        let pairs = eras.flatMap { era in era.allTracks.map { ($0, era) } }
-        let playable = pairs.filter { !$0.0.audioFiles(tab.fileMap).isEmpty }.count
-        return LazyVStack(alignment: .leading, spacing: 0, pinnedViews: [.sectionHeaders]) {
+    private func sectionList(_ index: YeSectionIndex) -> some View {
+        LazyVStack(alignment: .leading, spacing: 0, pinnedViews: [.sectionHeaders]) {
             VStack(alignment: .leading, spacing: 8) {
-                Text("\(eras.count) ere · \(pairs.count) brani · \(playable) riproducibili")
+                Text("\(index.groups.count) ere · \(index.trackCount) brani · \(index.playableCount) riproducibili")
                     .font(.footnote).foregroundStyle(.secondary)
                 HStack(spacing: 10) {
-                    Button { model.play(pairs, tab: tab) } label: {
+                    Button { model.play(index.pairs, tab: index.tab) } label: {
                         Label("Riproduci", systemImage: "play.fill").lineLimit(1).frame(maxWidth: .infinity)
                     }
                     .buttonStyle(.borderedProminent)
-                    Button { model.play(pairs, tab: tab, shuffle: true) } label: {
+                    Button { model.play(index.pairs, tab: index.tab, shuffle: true) } label: {
                         Label("Casuale", systemImage: "shuffle").lineLimit(1).frame(maxWidth: .infinity)
                     }
                     .buttonStyle(.bordered)
+                    // Testo nero o bianco, come nella pagina dell'era: col colore del tema si leggeva male.
+                    .tint(.primary)
                 }
                 .controlSize(.large)
                 .buttonBorderShape(.capsule)
-                .disabled(playable == 0)
+                .disabled(index.playableCount == 0)
             }
             .padding(.horizontal).padding(.bottom, 6)
-            ForEach(eras) { era in
+            ForEach(index.groups) { group in
                 Section {
-                    ForEach(Array(era.allTracks.enumerated()), id: \.offset) { _, track in
-                        TrackRow(track: track, era: era, tab: tab, sectionKey: model.selected, eraLabel: nil) {
-                            model.play(pairs, tab: tab, start: track)
+                    ForEach(group.entries) { entry in
+                        TrackRow(track: entry.track, era: group.era, tab: index.tab, sectionKey: model.selected, eraLabel: nil) {
+                            model.play(index.pairs, tab: index.tab, start: entry.track)
                         }
                     }
                 } header: {
-                    EraListHeader(era: era).id(era.id)
+                    EraListHeader(era: group.era).id(group.era.id)
                 }
             }
         }
     }
+}
 
-    private func searchResults(eras: [YeEra], tab: YeTab) -> some View {
-        let q = query.lowercased()
-        let results = eras.flatMap { era in era.allTracks.filter {
-            ($0.name.raw ?? "").lowercased().contains(q) || ($0.ogFilename ?? "").lowercased().contains(q)
-        }.map { (era, $0) } }
-        return LazyVStack(alignment: .leading, spacing: 0) {
-            Text("\(results.count) risultati").font(.footnote).foregroundStyle(.secondary).padding(.horizontal)
-            ForEach(Array(results.enumerated()), id: \.offset) { _, pair in
-                TrackRow(track: pair.1, era: pair.0, tab: tab, sectionKey: model.selected, eraLabel: pair.1.era ?? pair.0.name) {
-                    model.play(results.filter { $0.0 == pair.0 }.map(\.1), era: pair.0, tab: tab, start: pair.1)
+/// Risultati della ricerca nella sezione. Il filtro gira fuori dal main, 150 ms dopo l'ultima
+/// lettera; i risultati di prima restano finché arrivano i nuovi.
+private struct TrackerSearchResults: View {
+    var index: YeSectionIndex
+    var sectionKey: String
+    var query: String
+    @State private var results: [YeSectionIndex.Result]?
+
+    private struct Request: Hashable { var query: String; var version: UUID }
+
+    var body: some View {
+        LazyVStack(alignment: .leading, spacing: 0) {
+            if let results {
+                Text("\(results.count) risultati").font(.footnote).foregroundStyle(.secondary).padding(.horizontal)
+                ForEach(results) { result in
+                    TrackRow(track: result.entry.track, era: result.era, tab: index.tab, sectionKey: sectionKey,
+                             eraLabel: result.entry.track.era ?? result.era.name) {
+                        TrackerModel.shared.play(
+                            results.filter { $0.era.id == result.era.id }.map(\.entry.track),
+                            era: result.era, tab: index.tab, start: result.entry.track
+                        )
+                    }
                 }
+            } else {
+                ProgressView().frame(maxWidth: .infinity, minHeight: 200)
             }
+        }
+        .task(id: Request(query: query, version: index.version)) {
+            if results != nil {
+                try? await Task.sleep(for: .milliseconds(150))
+                guard !Task.isCancelled else { return }
+            }
+            let found = await Task.detached(priority: .userInitiated) { [index, query] in index.search(query) }.value
+            guard !Task.isCancelled else { return }
+            results = found
         }
     }
 }

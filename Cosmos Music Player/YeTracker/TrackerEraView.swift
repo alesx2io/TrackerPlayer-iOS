@@ -6,7 +6,6 @@ import SwiftUI
 struct TrackerEraView: View {
     var route: YeEraRoute
     @State private var model = TrackerModel.shared
-    @State private var downloads = YeDownloadCenter.shared
     @State private var expanded = false
     @State private var palette: PlayerPalette?
     @StateObject private var search = LibrarySearchState()
@@ -35,18 +34,23 @@ struct TrackerEraView: View {
                 }
                 if let tab {
                     // Ye Player: ricerca dei brani nell'album (titolo, titoli alternativi, crediti, note).
-                    let byText = query.isEmpty ? era.allTracks : era.allTracks.filter {
-                        yeMatches(query, $0.title, $0.name.raw, $0.notes, $0.era, ($0.name.altTitles ?? []).joined(separator: " "), ($0.name.credits ?? []).joined(separator: " "))
+                    let all = YeTrackEntry.make(era.allTracks, prefix: era.id)
+                    let byText = query.isEmpty ? all : all.filter { entry in
+                        let t = entry.track
+                        return yeMatches(query, t.title, t.name.raw, t.notes, t.era, (t.name.altTitles ?? []).joined(separator: " "), (t.name.credits ?? []).joined(separator: " "))
                     }
                     // Ye Player: filtri (scaricati, tipo, qualità) come su Android.
                     let filter = search.yeFilter
-                    let shown = filter.isActive ? byText.filter { filter.matches($0, files: tab.fileMap, section: sectionLabel) } : byText
+                    let shown = filter.isActive ? byText.filter { filter.matches($0.track, files: tab.fileMap, section: sectionLabel) } : byText
                     if shown.isEmpty {
                         ContentUnavailableView.search(text: query).padding(.top, 24)
                     }
                     LazyVStack(alignment: .leading, spacing: 0) {
-                        ForEach(Array(shown.enumerated()), id: \.offset) { index, track in
-                            if let sub = track.subsection, index == 0 || shown[index - 1].subsection != sub {
+                        // Le intestazioni delle sottosezioni: il primo brano di ogni gruppo.
+                        let headings = Self.subsectionStarts(shown)
+                        ForEach(shown) { entry in
+                            let track = entry.track
+                            if let sub = headings[entry.id] {
                                 Text(sub).font(.title3.bold())
                                     .foregroundStyle(immersive ? AnyShapeStyle(.primary) : AnyShapeStyle(.tint))
                                     .padding(.horizontal, 20).padding(.top, 18).padding(.bottom, 4)
@@ -74,7 +78,7 @@ struct TrackerEraView: View {
             }
             ToolbarItem(placement: .topBarTrailing) {
                 Menu {
-                    if let tab { downloadMenu(era: era, tab: tab) }
+                    if let tab { EraDownloadMenu(era: era, tab: tab, section: sectionLabel) }
                     Picker("Stile della pagina", selection: $albumStyleRaw) {
                         ForEach(YeAlbumStyle.allCases) { Text($0.title).tag($0.rawValue) }
                     }
@@ -96,6 +100,16 @@ struct TrackerEraView: View {
             let result = await PlayerPalette.make(from: image, fallback: fallback)
             withAnimation(.easeInOut(duration: 0.5)) { palette = result }
         }
+    }
+
+    private static func subsectionStarts(_ entries: [YeTrackEntry]) -> [String: String] {
+        var starts: [String: String] = [:]
+        var previous: String?
+        for entry in entries {
+            if let sub = entry.track.subsection, sub != previous { starts[entry.id] = sub }
+            previous = entry.track.subsection
+        }
+        return starts
     }
 
     @ViewBuilder
@@ -126,26 +140,8 @@ struct TrackerEraView: View {
         }
     }
 
-    @ViewBuilder
-    private func downloadMenu(era: YeEra, tab: YeTab) -> some View {
-        let files = era.allTracks.compactMap { track in track.audioFiles(tab.fileMap).first.map { (track, $0) } }
-        let missing = files.filter { downloads.state($0.1.id) != .downloaded }
-        if !missing.isEmpty {
-            Button {
-                for (track, file) in missing {
-                    downloads.download(file: file, track: track, era: era, section: sectionLabel)
-                }
-            } label: { Label("Scarica tutti (\(missing.count))", systemImage: "arrow.down.circle") }
-        }
-        if missing.count < files.count {
-            Button(role: .destructive) {
-                for (_, file) in files where downloads.state(file.id) == .downloaded { downloads.remove(file.id) }
-            } label: { Label("Rimuovi i download", systemImage: "trash") }
-        }
-    }
-
     private func header(_ era: YeEra) -> some View {
-        let playable = tab.map { tab in era.allTracks.filter { !$0.audioFiles(tab.fileMap).isEmpty }.count } ?? 0
+        let playable = tab.map { tab in era.allTracks.count { YeMediaCache.shared.files(of: $0, tab: tab).contains { $0.kind == .audio } } } ?? 0
         return VStack(spacing: 10) {
             YeRemoteImage(url: era.coverArt.flatMap(URL.init(string:)), maxPoints: 260) {
                 Rectangle().fill(Color(yeHex: era.color) ?? Color.secondary.opacity(0.2))
@@ -206,6 +202,44 @@ struct TrackerEraView: View {
     }
 }
 
+/// "Scarica tutti" e "Rimuovi i download" nel menu dell'era. In una vista sua: legge l'elenco dei
+/// brani scaricati, e nella pagina dell'era la ridisegnava tutta a ogni download.
+private struct EraDownloadMenu: View {
+    var era: YeEra
+    var tab: YeTab
+    var section: String
+    @State private var downloads = YeDownloadCenter.shared
+
+    var body: some View {
+        let files = era.allTracks.compactMap { track in
+            YeMediaCache.shared.files(of: track, tab: tab).first { $0.kind == .audio }.map { (track, $0) }
+        }
+        let missing = files.filter { !downloads.downloaded.contains($0.1.id) }
+        if !missing.isEmpty {
+            Button {
+                for (track, file) in missing {
+                    downloads.download(file: file, track: track, era: era, section: section)
+                }
+            } label: { Label("Scarica tutti (\(missing.count))", systemImage: "arrow.down.circle") }
+        }
+        if missing.count < files.count {
+            Button(role: .destructive) {
+                for (_, file) in files where downloads.downloaded.contains(file.id) { downloads.remove(file.id) }
+            } label: { Label("Rimuovi i download", systemImage: "trash") }
+        }
+    }
+}
+
+/// La rotella sul brano toccato mentre si prepara. In una vista sua: così un tocco non ridisegna
+/// tutte le righe.
+private struct PreparingSpinner: View {
+    var fileId: String?
+    @State private var model = TrackerModel.shared
+    var body: some View {
+        if let fileId, model.preparing == fileId { ProgressView().tint(.white) }
+    }
+}
+
 /// Riga di un brano del tracker: copertina, titolo, crediti, etichette, stato del download e menu.
 /// Un tocco riproduce; il menu (o la pressione prolungata) scarica e apre le informazioni della versione.
 struct TrackRow: View {
@@ -215,7 +249,6 @@ struct TrackRow: View {
     var sectionKey: String
     var eraLabel: String?
     var onPlay: () -> Void
-    @State private var model = TrackerModel.shared
     @State private var downloads = YeDownloadCenter.shared
     @State private var showInfo = false
     @State private var viewer: YeViewerRequest?
@@ -223,12 +256,11 @@ struct TrackRow: View {
     @AppStorage(YePrefs.trackerRowAddButton) private var showAddButton = true
 
     var body: some View {
-        let files = track.audioFiles(tab.fileMap)
-        let playable = !files.isEmpty
-        let file = files.first
-        let isPreparing = file.map { $0.id == model.preparing } ?? false
+        let media = YeMediaCache.shared.files(of: track, tab: tab)
+        let file = media.first { $0.kind == .audio }
+        let playable = file != nil
         let state = file.map { downloads.state($0.id) } ?? .none
-        let visual = track.mediaFiles(tab.fileMap).filter { $0.kind == .video || $0.kind == .image }
+        let visual = media.filter { $0.kind == .video || $0.kind == .image }
         let hasVideo = visual.contains { $0.kind == .video }
         Button {
             if playable {
@@ -247,8 +279,8 @@ struct TrackRow: View {
                 ZStack {
                     YeRemoteImage(url: era.coverArt.flatMap(URL.init(string:)), maxPoints: 48)
                         .opacity(playable ? 1 : (visual.isEmpty ? 0.3 : 0.6))
-                    if isPreparing { ProgressView().tint(.white) }
-                    else if !playable {
+                    PreparingSpinner(fileId: file?.id)
+                    if !playable {
                         // Video, immagini oppure brano non disponibile (solo descrizione).
                         Image(systemName: hasVideo ? "play.rectangle.fill" : (visual.isEmpty ? "nosign" : "photo.fill"))
                             .font(.title3)
@@ -264,7 +296,7 @@ struct TrackRow: View {
                     HStack(spacing: 5) {
                         Text(track.title).font(.body.weight(.medium)).lineLimit(2)
                             .foregroundStyle(playable || !visual.isEmpty ? .primary : .secondary)
-                        if track.mediaFiles(tab.fileMap).contains(where: { $0.kind == .video }) {
+                        if hasVideo {
                             Image(systemName: "play.rectangle.fill")
                                 .font(.caption).foregroundStyle(.secondary)
                                 .accessibilityLabel("Video")
@@ -381,7 +413,7 @@ struct TrackRow: View {
                 }
             }
         }
-        let videos = track.mediaFiles(tab.fileMap).filter { $0.kind == .video || $0.kind == .image }
+        let videos = YeMediaCache.shared.files(of: track, tab: tab).filter { $0.kind == .video || $0.kind == .image }
         if !videos.isEmpty {
             Button {
                 viewer = YeViewerRequest(items: videos.map { YeViewerItem(file: $0, title: track.title) }, start: 0)

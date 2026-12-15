@@ -404,7 +404,7 @@ struct YeGroupBuysSectionView: View {
                 Text("\(groups.reduce(0) { $0 + $1.1.count }) raccolte fondi").font(.footnote).foregroundStyle(.secondary).padding(.horizontal, 20)
                 ForEach(groups, id: \.0) { year, entries in
                     YeEraHeader(title: year, count: entries.count)
-                    ForEach(Array(entries.enumerated()), id: \.offset) { _, entry in
+                    ForEach(entries, id: \.self) { entry in
                         Button { selected = entry } label: { row(entry) }
                             .buttonStyle(.plain)
                             .yeEntrance()

@@ -71,13 +71,37 @@ final class YeDownloadCenter {
     private(set) var failed: Set<String> = []
     private var tasks: [String: Task<Void, Never>] = [:]
 
+    /// Lo stato di un solo brano. Ogni riga osserva il suo: con un dizionario unico l'avanzamento
+    /// di un download ridisegnava tutte le righe visibili, più volte al secondo.
+    @MainActor
+    @Observable
+    final class Item {
+        fileprivate(set) var state: State
+        init(_ state: State) { self.state = state }
+    }
+    @ObservationIgnored private var items: [String: Item] = [:]
+
     private init() {}
 
     func state(_ id: String) -> State {
+        if let item = items[id] { return item.state }
+        let item = Item(currentState(id))
+        items[id] = item
+        return item.state
+    }
+
+    private func currentState(_ id: String) -> State {
         if downloaded.contains(id) { return .downloaded }
         if let p = progress[id] { return .downloading(p) }
         if failed.contains(id) { return .failed }
         return .none
+    }
+
+    /// Da chiamare dopo ogni modifica a `downloaded`, `progress` o `failed`.
+    private func publish(_ id: String) {
+        guard let item = items[id] else { return }
+        let state = currentState(id)
+        if item.state != state { item.state = state }
     }
 
     /// true per i brani della libreria che vengono dal tracker e sono scaricati.
@@ -96,6 +120,7 @@ final class YeDownloadCenter {
         guard state(file.id) != .downloaded, tasks[file.id] == nil else { return }
         failed.remove(file.id)
         progress[file.id] = 0
+        publish(file.id)
         Task { await YeTrackerStore.shared.register([file]) }
         let folder = [section, era.name].map(YeOffline.safeName).filter { !$0.isEmpty }.joined(separator: "/")
         let title = YeOffline.safeName(track.name.raw ?? track.title)
@@ -106,7 +131,10 @@ final class YeDownloadCenter {
             do {
                 let relative = try await Self.fetch(file: file, cached: cached, folder: folder, name: name) { value in
                     Task { @MainActor in
-                        if self?.progress[id] != nil { self?.progress[id] = value }
+                        // Mezzo punto percentuale alla volta: l'anello non mostra di più.
+                        guard let self, let old = self.progress[id], value - old >= 0.005 || value >= 1 else { return }
+                        self.progress[id] = value
+                        self.publish(id)
                     }
                 }
                 YeOffline.set(id, relativePath: relative)
@@ -117,6 +145,7 @@ final class YeDownloadCenter {
             }
             self?.progress[id] = nil
             self?.tasks[id] = nil
+            self?.publish(id)
         }
     }
 
@@ -138,6 +167,7 @@ final class YeDownloadCenter {
         tasks[id]?.cancel()
         tasks[id] = nil
         progress[id] = nil
+        publish(id)
     }
 
     func remove(_ id: String) {
@@ -154,6 +184,7 @@ final class YeDownloadCenter {
         }
         YeOffline.set(id, relativePath: nil)
         downloaded.remove(id)
+        publish(id)
     }
 
     func removeAll() {

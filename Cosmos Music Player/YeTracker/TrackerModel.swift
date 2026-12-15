@@ -17,6 +17,11 @@ final class TrackerModel {
     var errorMessage: String?
     /// Brano del tracker già trovato per un brano della libreria (la ricerca scorre migliaia di brani).
     @ObservationIgnored var infoCache: [String: (YeTrack, YeEra, YeTab, String)] = [:]
+    /// Brani di ogni sezione già pronti per la vista Elenco e la ricerca (vedi YeSectionIndex).
+    private(set) var indexes: [String: YeSectionIndex] = [:]
+    @ObservationIgnored private var indexTasks: [String: Task<Void, Never>] = [:]
+    /// L'ultimo tocco vince: una coda preparata prima non sostituisce quella chiesta dopo.
+    @ObservationIgnored private var playRequest = 0
 
     private init() {}
 
@@ -44,15 +49,34 @@ final class TrackerModel {
                 let tab = force ? try await repo.refresh(key) : try await repo.tab(key) { fresh in
                     Task { @MainActor in
                         let eras = await repo.eras(for: key, tab: fresh)
-                        TrackerModel.shared.loads[key] = .ready(eras, fresh)
+                        TrackerModel.shared.publish(key, eras: eras, tab: fresh)
                     }
                 }
                 let eras = await repo.eras(for: key, tab: tab)
-                loads[key] = .ready(eras, tab)
+                publish(key, eras: eras, tab: tab)
             } catch {
                 if case .ready = loads[key] { return }
                 loads[key] = .failed(error.localizedDescription)
             }
+        }
+    }
+
+    private func publish(_ key: String, eras: [YeEra], tab: YeTab) {
+        YeMediaCache.shared.clear()
+        loads[key] = .ready(eras, tab)
+        // L'indice vecchio resta valido finché arriva quello nuovo.
+        indexTasks[key]?.cancel()
+        indexTasks[key] = nil
+        if indexes[key] != nil { prepareIndex(key) }
+    }
+
+    /// Prepara l'indice della sezione fuori dal main, la prima volta che serve.
+    func prepareIndex(_ key: String) {
+        guard indexTasks[key] == nil, case .ready(let eras, let tab) = loads[key] else { return }
+        indexTasks[key] = Task {
+            let index = await Task.detached(priority: .userInitiated) { YeSectionIndex(eras: eras, tab: tab) }.value
+            guard !Task.isCancelled else { return }
+            indexes[key] = index
         }
     }
 
@@ -63,7 +87,7 @@ final class TrackerModel {
             let repo = YeTrackerRepository.shared
             let tab = try await repo.refresh(key)
             let eras = await repo.eras(for: key, tab: tab)
-            loads[key] = .ready(eras, tab)
+            publish(key, eras: eras, tab: tab)
         } catch {
             if case .ready = loads[key] { return }
             loads[key] = .failed(error.localizedDescription)
@@ -78,22 +102,27 @@ final class TrackerModel {
     /// Come sopra, ma con brani di ere diverse (vista Elenco: tutta la sezione in coda).
     func play(_ pairs: [(YeTrack, YeEra)], tab: YeTab, start: YeTrack? = nil, shuffle: Bool = false) {
         let section = yeSection(for: selected).label
-        var items: [YeTrackerLibrary.Item] = pairs.compactMap { track, era in
-            guard let file = track.audioFiles(tab.fileMap).first else { return nil }
-            return .init(track: track, era: era, file: file, section: section)
-        }
-        guard !items.isEmpty else { return }
-        if shuffle { items.shuffle() }
-        let startIndex = start.flatMap { s in items.firstIndex { $0.track == s } } ?? 0
-        preparing = items[startIndex].file.id
-        let queueItems = items
+        playRequest += 1
+        let request = playRequest
+        preparing = start.flatMap { YeMediaCache.shared.files(of: $0, tab: tab).first { $0.kind == .audio }?.id }
         Task {
-            defer { preparing = nil }
+            defer { if request == playRequest { preparing = nil } }
+            // I file di migliaia di brani (tutta la sezione) si ricavano fuori dal main.
+            let (queueItems, startIndex) = await Task.detached(priority: .userInitiated) {
+                var items: [YeTrackerLibrary.Item] = pairs.compactMap { track, era in
+                    guard let file = track.audioFiles(tab.fileMap).first else { return nil }
+                    return .init(track: track, era: era, file: file, section: section)
+                }
+                if shuffle { items.shuffle() }
+                return (items, start.flatMap { s in items.firstIndex { $0.track == s } } ?? 0)
+            }.value
+            guard request == playRequest, !queueItems.isEmpty else { return }
+            preparing = queueItems[startIndex].file.id
             do {
                 let library = try await Task.detached(priority: .userInitiated) {
                     try await YeTrackerLibrary.tracks(for: queueItems, startIndex: startIndex)
                 }.value
-                guard library.indices.contains(startIndex) else { return }
+                guard request == playRequest, library.indices.contains(startIndex) else { return }
                 await AppCoordinator.shared.playTrack(library[startIndex], queue: library)
             } catch {
                 errorMessage = "Riproduzione non riuscita: \(error.localizedDescription)"
