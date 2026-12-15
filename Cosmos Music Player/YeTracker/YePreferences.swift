@@ -313,8 +313,6 @@ enum YeProgressStyle: String, CaseIterable, Identifiable {
     case apple
     /// Spessa e colorata.
     case thick
-    /// Onda animata nella parte già ascoltata.
-    case wave
     /// Quella originale di Cosmos.
     case cosmos
     /// Binario di Liquid Glass con una goccia di vetro sulla posizione.
@@ -325,7 +323,6 @@ enum YeProgressStyle: String, CaseIterable, Identifiable {
         switch self {
         case .apple: return "Apple Music"
         case .thick: return "Spessa"
-        case .wave: return "Onda"
         case .cosmos: return "Classica"
         case .glass: return "Liquid Glass"
         }

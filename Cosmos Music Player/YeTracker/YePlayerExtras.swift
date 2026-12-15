@@ -10,7 +10,6 @@ struct YeProgressBar: View {
     var onSeek: (Double) async -> Void
 
     @State private var dragFraction: Double?
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     private var shown: Double { dragFraction ?? progress }
 
@@ -19,7 +18,6 @@ struct YeProgressBar: View {
             let width = max(geo.size.width, 1)
             ZStack(alignment: .leading) {
                 switch style {
-                case .wave: wave(width: width, height: geo.size.height)
                 case .glass: glassDrop(width: width, height: geo.size.height)
                 case .thick: bar(width: width, height: dragFraction == nil ? 9 : 13, fill: accent)
                 case .cosmos: bar(width: width, height: dragFraction == nil ? 8 : 12, fill: accent, idleOpacity: 1)
@@ -86,30 +84,6 @@ struct YeProgressBar: View {
         }
         .frame(height: height)
         .animation(.spring(response: 0.3, dampingFraction: 0.7), value: dragging)
-    }
-
-    private func wave(width: CGFloat, height: CGFloat) -> some View {
-        let played = width * shown
-        return ZStack(alignment: .leading) {
-            Capsule().fill(.white.opacity(0.22))
-                .frame(width: max(0, width - played), height: 4)
-                .offset(x: played)
-            TimelineView(.animation(minimumInterval: 1 / 30, paused: reduceMotion || dragFraction != nil)) { context in
-                let phase = context.date.timeIntervalSinceReferenceDate * 4
-                let amplitude: CGFloat = dragFraction == nil ? 3.5 : 0
-                Path { path in
-                    let mid = height / 2
-                    path.move(to: CGPoint(x: 0, y: mid))
-                    stride(from: 0, through: Double(played), by: 2).forEach { x in
-                        path.addLine(to: CGPoint(x: x, y: mid + amplitude * sin(x / 9 - phase)))
-                    }
-                }
-                .stroke(accent, style: StrokeStyle(lineWidth: 4, lineCap: .round, lineJoin: .round))
-            }
-            Circle().fill(.white)
-                .frame(width: dragFraction == nil ? 12 : 18, height: dragFraction == nil ? 12 : 18)
-                .offset(x: max(0, played - 6))
-        }
     }
 }
 

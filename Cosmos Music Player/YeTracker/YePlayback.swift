@@ -41,6 +41,10 @@ enum YePlayback {
     /// All'avvio: schermo acceso e dissolvenza seguono la riproduzione e le impostazioni.
     static func start() {
         guard playingObserver == nil else { return }
+        // Lo stile "Onda" della barra non c'è più (è tipico di Android): chi l'aveva torna a quello iniziale.
+        if UserDefaults.standard.string(forKey: YePrefs.playerProgressStyle) == "wave" {
+            UserDefaults.standard.removeObject(forKey: YePrefs.playerProgressStyle)
+        }
         playingObserver = PlayerEngine.shared.$isPlaying.removeDuplicates()
             .receive(on: DispatchQueue.main).sink { _ in MainActor.assumeIsolated { refresh() } }
         defaultsObserver = NotificationCenter.default.publisher(for: UserDefaults.didChangeNotification)
