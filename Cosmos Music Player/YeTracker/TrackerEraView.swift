@@ -7,6 +7,8 @@ struct TrackerEraView: View {
     var route: YeEraRoute
     @State private var model = TrackerModel.shared
     @State private var expanded = false
+    /// Il nome dell'era è uscito in alto scorrendo: solo allora compare nella barra.
+    @State private var scrolledPastName = false
     @State private var palette: PlayerPalette?
     @StateObject private var search = LibrarySearchState()
     private var query: String { search.text.trimmingCharacters(in: .whitespacesAndNewlines) }
@@ -14,6 +16,9 @@ struct TrackerEraView: View {
     @Environment(\.colorScheme) private var systemScheme
 
     private var immersive: Bool { YeAlbumStyle(rawValue: albumStyleRaw) != .classic }
+
+    private var showsHeader: Bool { !search.isPresented && query.isEmpty && !search.yeFilter.isActive }
+    private var showsBarTitle: Bool { scrolledPastName || !showsHeader }
 
     private var tab: YeTab? {
         if case .ready(_, let tab) = model.loads[route.sectionKey] { return tab }
@@ -28,7 +33,7 @@ struct TrackerEraView: View {
             VStack(spacing: 16) {
                 // Mentre si cerca l'intestazione (copertina, descrizione) si toglie: i risultati
                 // partono subito sotto la barra di ricerca e non finiscono sotto la tastiera.
-                if !search.isPresented && query.isEmpty && !search.yeFilter.isActive {
+                if showsHeader {
                     header(era)
                         .transition(.opacity.combined(with: .move(edge: .top)))
                 }
@@ -67,12 +72,23 @@ struct TrackerEraView: View {
             .padding(.bottom, 24)
         }
         .yeTracksScrolling()
+        // Copertina (12 + 250) e titolo: oltre, il nome nell'intestazione non si vede più.
+        .onScrollGeometryChange(for: Bool.self) { $0.contentOffset.y + $0.contentInsets.top > 290 } action: { _, past in
+            withAnimation(.easeInOut(duration: 0.2)) { scrolledPastName = past }
+        }
         .modifier(YeSwipeActionsContainer())
         .background { background(era) }
         .navigationTitle(era.name)
         .navigationBarTitleDisplayMode(.inline)
         .yeFolderSearchField(.era, search, prompt: String(localized: "Cerca brani"))
         .toolbar {
+            // Come negli album di Musica: in cima il nome sta già sotto la copertina. Nella barra
+            // durante l'apertura finiva sotto i pulsanti della pagina prima, che si restringono.
+            ToolbarItem(placement: .principal) {
+                Text(era.name).font(.headline).lineLimit(1)
+                    .opacity(showsBarTitle ? 1 : 0)
+                    .accessibilityHidden(!showsBarTitle)
+            }
             ToolbarItem(placement: .topBarTrailing) {
                 YeFolderSearchButton(place: .era, state: search)
             }

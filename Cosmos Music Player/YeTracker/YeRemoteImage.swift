@@ -13,6 +13,15 @@ actor YeImageLoader {
     static let shared = YeImageLoader()
 
     private let memory = NSCache<NSString, UIImage>()
+    /// L'ultima immagine caricata per ogni indirizzo, di qualunque misura: si mostra subito mentre
+    /// arriva quella giusta (NSCache si può usare da ogni thread).
+    nonisolated(unsafe) private static let latest: NSCache<NSURL, UIImage> = {
+        let cache = NSCache<NSURL, UIImage>()
+        cache.countLimit = 400
+        return cache
+    }()
+
+    nonisolated static func alreadyLoaded(_ url: URL) -> UIImage? { latest.object(forKey: url as NSURL) }
     private var running: [String: Task<UIImage?, Never>] = [:]
     private let session: URLSession
 
@@ -41,7 +50,7 @@ actor YeImageLoader {
         return thumbDirectory.appendingPathComponent(hash + ".jpg")
     }
 
-    func clearMemory() { memory.removeAllObjects() }
+    func clearMemory() { memory.removeAllObjects(); Self.latest.removeAllObjects() }
 
     func image(for url: URL, maxPixel: CGFloat, video: Bool = false) async -> UIImage? {
         let key = "\(url.absoluteString)#\(Int(maxPixel))" as NSString
@@ -72,7 +81,10 @@ actor YeImageLoader {
         running[key as String] = task
         let image = await task.value
         running[key as String] = nil
-        if let image { memory.setObject(image, forKey: key) }
+        if let image {
+            memory.setObject(image, forKey: key)
+            Self.latest.setObject(image, forKey: url as NSURL)
+        }
         return image
     }
 
@@ -116,6 +128,12 @@ struct YeRemoteImage<Placeholder: View>: View {
                     .resizable()
                     .scaledToFill()
                     .transition(.opacity)
+            } else if let url, let ready = YeImageLoader.alreadyLoaded(url) {
+                // Aprendo un'era la copertina della griglia c'è già: senza questo, durante lo zoom
+                // si vedeva un riquadro vuoto finché non arrivava quella grande.
+                Image(uiImage: ready)
+                    .resizable()
+                    .scaledToFill()
             } else {
                 placeholder()
             }

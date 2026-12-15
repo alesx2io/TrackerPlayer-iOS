@@ -320,8 +320,7 @@ struct TrackerView: View {
             LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: spacing, alignment: .top), count: gridColumns), spacing: gridColumns >= 4 ? 14 : 18) {
                 ForEach(eras) { era in
                     NavigationLink(value: YeEraRoute(sectionKey: model.selected, era: era)) {
-                        EraCard(era: era, columns: gridColumns)
-                            .matchedTransitionSource(id: era.id, in: eraZoom)
+                        EraCard(era: era, columns: gridColumns, zoom: eraZoom)
                     }
                     .buttonStyle(YePressStyle())
                     .modifier(YeEntranceIf(enabled: gridColumns <= 2))
@@ -413,6 +412,9 @@ private struct TrackerSearchResults: View {
 struct EraCard: View {
     var era: YeEra
     var columns: Int = 2
+    /// Lo zoom verso la pagina dell'era parte dalla sola copertina: con tutta la scheda anche il
+    /// titolo si ingrandiva e passava, doppio, sopra la pagina.
+    var zoom: Namespace.ID
     @AppStorage(YePrefs.eraCaptions) private var showCaption = true
 
     /// Angoli più tondi sulle copertine grandi, come le griglie di Apple Music.
@@ -433,6 +435,7 @@ struct EraCard: View {
                     }
                 }
                 .clipShape(RoundedRectangle(cornerRadius: radius, style: .continuous))
+                .matchedTransitionSource(id: era.id, in: zoom) { $0.clipShape(.rect(cornerRadius: radius, style: .continuous)) }
                 // L'ombra costa molto con tante copertine a schermo: solo nelle griglie larghe.
                 .shadow(color: .black.opacity(columns <= 2 ? 0.12 : 0), radius: columns <= 2 ? 8 : 0, y: columns <= 2 ? 4 : 0)
 
