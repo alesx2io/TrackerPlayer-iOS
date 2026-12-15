@@ -385,24 +385,67 @@ struct YePressStyle: ButtonStyle {
     }
 }
 
-// MARK: - Controlli del player in vetro
+// MARK: - Pulsanti tondi del player in vetro
 
-/// Cerchio di Liquid Glass dietro un controllo del player (iOS 26). Il play è più marcato.
-struct YeControlGlass: ViewModifier {
-    var enabled: Bool
-    var prominent: Bool
+/// Fondo dei pulsanti tondi del player (chiudi, cuore, ⋯): Liquid Glass su iOS 26 e successivi.
+/// Segue le impostazioni del vetro: con lo stile Classico o "Pulsanti e sezioni" spento resta il
+/// cerchio semitrasparente, come sulle versioni precedenti di iOS.
+struct YePlayerButtonGlass: ViewModifier {
+    @AppStorage(YePrefs.chromeStyle) private var chromeRaw = ""
+    @AppStorage(YePrefs.glassButtons) private var glassButtons = true
+    @AppStorage(YePrefs.glassIntensity) private var intensity = 0.6
     @AppStorage(YePrefs.glassTintMode) private var tintMode = "none"
     @AppStorage(YePrefs.glassTintHex) private var tintHex = "#8E5CF5"
     @AppStorage(YePrefs.glassTintStrength) private var tintStrength = 0.35
     @ObservedObject private var theme = ThemeStore.shared
 
     func body(content: Content) -> some View {
-        if enabled, #available(iOS 26.0, *) {
+        if #available(iOS 26.0, *), glassButtons, YeChromeStyle.resolve(chromeRaw) != .classic {
             let tint = YeGlassTint.color(mode: tintMode, hex: tintHex, strength: tintStrength, accent: theme.accent)
-            content.glassEffect((prominent ? Glass.regular : Glass.clear).tint(tint).interactive(), in: .circle)
+            content.glassEffect((intensity >= 0.55 ? Glass.clear : Glass.regular).tint(tint).interactive(), in: .circle)
+        } else {
+            content.background(.white.opacity(0.14), in: Circle())
+        }
+    }
+}
+
+/// Più vetri vicini disegnati insieme, così reagiscono tra loro (iOS 26 e successivi).
+struct YeGlassGroup<Content: View>: View {
+    var spacing: CGFloat
+    @ViewBuilder var content: Content
+
+    var body: some View {
+        if #available(iOS 26.0, *) {
+            GlassEffectContainer(spacing: spacing) { content }
         } else {
             content
         }
+    }
+}
+
+/// Pulsante del trasporto (indietro, play, avanti): vibrazione di sistema alla pressione.
+struct YeTransportButton: View {
+    var systemImage: String
+    var size: CGFloat
+    var label: String
+    var action: () -> Void
+    @State private var taps = 0
+
+    var body: some View {
+        Button {
+            taps += 1
+            action()
+        } label: {
+            Image(systemName: systemImage)
+                .font(.system(size: size))
+                .contentTransition(.symbolEffect(.replace.downUp))
+                .frame(width: size + 34, height: size + 34)
+                .contentShape(Circle())
+        }
+        // Come Apple Music: simboli pieni senza cerchio; premendo compare un alone tondo.
+        .buttonStyle(YeTransportStyle())
+        .sensoryFeedback(.impact(weight: size > 40 ? .medium : .light), trigger: taps)
+        .accessibilityLabel(label)
     }
 }
 

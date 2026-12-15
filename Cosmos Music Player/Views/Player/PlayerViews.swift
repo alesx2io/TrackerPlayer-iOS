@@ -512,8 +512,8 @@ struct PlayerView: View {
                 Image(systemName: "chevron.down")
                     .font(.body.weight(.semibold))
                     .frame(width: Design.Size.minTouch, height: Design.Size.minTouch)
-                    .background(.white.opacity(0.14), in: Circle())
                     .contentShape(Circle())
+                    .modifier(YePlayerButtonGlass())
             }
             .buttonStyle(.plain)
             .accessibilityLabel(Localized.closePlayer)
@@ -569,8 +569,12 @@ struct PlayerView: View {
             }
             .frame(maxWidth: .infinity, alignment: .leading)
 
-            if yeShowLike { likeButton }
-            moreMenu(track: track)
+            YeGlassGroup(spacing: Design.Spacing.s) {
+                HStack(spacing: Design.Spacing.m) {
+                    if yeShowLike { likeButton }
+                    moreMenu(track: track)
+                }
+            }
         }
     }
 
@@ -585,7 +589,8 @@ struct PlayerView: View {
                 .foregroundStyle(isFavorite ? Color.red : Color.white)
                 .contentTransition(.symbolEffect(.replace))
                 .frame(width: Design.Size.minTouch, height: Design.Size.minTouch)
-                .background(.white.opacity(0.14), in: Circle())
+                .contentShape(Circle())
+                .modifier(YePlayerButtonGlass())
         }
         .buttonStyle(.plain)
         .accessibilityLabel(isFavorite ? Localized.removeFromLikedSongs : Localized.addToLikedSongs)
@@ -647,10 +652,12 @@ struct PlayerView: View {
             Image(systemName: "ellipsis")
                 .font(.body.weight(.semibold))
                 .frame(width: Design.Size.minTouch, height: Design.Size.minTouch)
-                .background(.white.opacity(0.14), in: Circle())
                 .contentShape(Circle())
+                .modifier(YePlayerButtonGlass())
         }
         .buttonStyle(.plain)
+        // Icone del menu leggibili: col colore del tema sparivano sul vetro scuro.
+        .tint(.primary)
         .accessibilityLabel(Localized.moreOptions)
     }
 
@@ -738,19 +745,7 @@ struct PlayerView: View {
     }
 
     private func transportButton(systemImage: String, size: CGFloat, label: String, action: @escaping () -> Void) -> some View {
-        Button {
-            UIImpactFeedbackGenerator(style: size > 40 ? .medium : .light).impactOccurred()
-            action()
-        } label: {
-            Image(systemName: systemImage)
-                .font(.system(size: size))
-                .contentTransition(.symbolEffect(.replace.downUp))
-                .frame(width: size + 34, height: size + 34)
-                .contentShape(Circle())
-        }
-        // Come Apple Music: simboli pieni senza cerchio; premendo compare un alone tondo.
-        .buttonStyle(YeTransportStyle())
-        .accessibilityLabel(label)
+        YeTransportButton(systemImage: systemImage, size: size, label: label, action: action)
     }
 
     /// Shuffle and repeat. Both now show "on" the same way - a filled disc
@@ -789,6 +784,7 @@ struct PlayerView: View {
                     )
                 }
                 .menuOrder(.fixed)
+                .tint(.primary)
                 .frame(maxWidth: .infinity)
                 .accessibilityLabel(Localized.sleepTimer)
             }

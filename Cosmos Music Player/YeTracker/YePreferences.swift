@@ -18,7 +18,6 @@ enum YePrefs {
     static let glassTopBar = "ye.glass.topBar"
     static let glassTabBar = "ye.glass.tabBar"
     static let glassMiniPlayer = "ye.glass.miniPlayer"
-    static let glassPlayerControls = "ye.glass.playerControls"
     static let glassButtons = "ye.glass.buttons"
     /// La barra delle schede si rimpicciolisce scorrendo (come Apple Music).
     static let tabBarMinimize = "ye.tabBar.minimize"

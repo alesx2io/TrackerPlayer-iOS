@@ -88,7 +88,6 @@ struct YeBarsSettingsPage: View {
     @AppStorage(YePrefs.glassTopBar) private var glassTop = true
     @AppStorage(YePrefs.glassTabBar) private var glassTabBar = true
     @AppStorage(YePrefs.glassMiniPlayer) private var glassMini = true
-    @AppStorage(YePrefs.glassPlayerControls) private var glassControls = true
     @AppStorage(YePrefs.glassButtons) private var glassButtons = true
     @AppStorage(YePrefs.tabBarMinimize) private var minimize = true
     @AppStorage(YePrefs.glassTintMode) private var tintMode = YeGlassTintMode.none.rawValue
