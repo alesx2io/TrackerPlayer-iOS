@@ -312,8 +312,8 @@ enum SiriPhrase {
         return words.joined(separator: " ")
     }
 
-    static var prefersFrench: Bool {
-        (Locale.preferredLanguages.first ?? "en").hasPrefix("fr")
+    static var prefersItalian: Bool {
+        (Locale.preferredLanguages.first ?? "en").hasPrefix("it")
     }
 }
 
@@ -357,7 +357,7 @@ private enum SiriLanguageModelSongMatcher {
 #endif
 
 /// Resolves a continuation exactly once — whichever of work/deadline wins.
-private final class OnceBox<T>: @unchecked Sendable {
+private final class OnceBox<T: Sendable>: @unchecked Sendable {
     private let lock = NSLock()
     private var continuation: CheckedContinuation<T, Never>?
     init(_ continuation: CheckedContinuation<T, Never>) { self.continuation = continuation }
@@ -415,13 +415,15 @@ class IntentHandler: INExtension, INPlayMediaIntentHandling, INAddMediaIntentHan
         // and does NOT fall back to the schema path on .unsupported.
         guard let mediaSearch = intent.mediaSearch else {
             // "Play" with nothing else: keep listening / the whole library.
-            completion([.success(with: Self.item("music_all", Self.text("My Music", "Ma musique"), .music))])
+            completion([.success(with: Self.item("music_all", Self.text("My Music", "La mia musica"), .music))])
             return
         }
         let started = Date()
         SiriDiag.log("EXT resolveMediaItems type=\(mediaSearch.mediaType.rawValue) name=\(mediaSearch.mediaName ?? "nil") artist=\(mediaSearch.artistName ?? "nil") album=\(mediaSearch.albumName ?? "nil") reference=\(mediaSearch.reference.rawValue) genres=\(mediaSearch.genreNames ?? []) moods=\(mediaSearch.moodNames ?? []) shuffled=\(intent.playShuffled.map { "\($0)" } ?? "nil") queue=\(intent.playbackQueueLocation.rawValue)")
 
         let request = SiriRequest(search: mediaSearch, started: started)
+        // Siri accepts the answer on any thread; it is called exactly once.
+        nonisolated(unsafe) let completion = completion
         Task.detached(priority: .userInitiated) {
             let items = await request.resolve()
             SiriDiag.log("EXT resolved \(items.count) items in \(String(format: "%.2f", Date().timeIntervalSince(started)))s: \(items.prefix(5).map { $0.identifier ?? "nil" }.joined(separator: ","))")
@@ -431,7 +433,7 @@ class IntentHandler: INExtension, INPlayMediaIntentHandling, INAddMediaIntentHan
                 // "continue in Ye Player", which can't fix a missing item.
                 completion([.success(with: Self.item(
                     "cosmos_not_found",
-                    Self.text("I couldn't find that in Ye Player", "Je n'ai pas trouvé ça dans Ye Player"),
+                    Self.text("I couldn't find that in Ye Player", "Non l'ho trovato in Ye Player"),
                     .song
                 ))])
             } else {
@@ -455,15 +457,17 @@ class IntentHandler: INExtension, INPlayMediaIntentHandling, INAddMediaIntentHan
         let mediaSearch = intent.mediaSearch
         SiriDiag.log("EXT AddMedia resolve name=\(mediaSearch?.mediaName ?? "nil") reference=\(mediaSearch?.reference.rawValue ?? -1)")
         let name = mediaSearch?.mediaName
+        let artistName = mediaSearch?.artistName
         let isCurrent = mediaSearch?.reference == .currentlyPlaying || name.map(SiriPhrase.isCurrentReference) ?? true
+        nonisolated(unsafe) let completion = completion
         Task.detached(priority: .userInitiated) {
             if let name, !isCurrent,
-               let track = ExtensionDatabaseAccess.shared.searchTracks(query: name, artistName: mediaSearch?.artistName).first {
+               let track = ExtensionDatabaseAccess.shared.searchTracks(query: name, artistName: artistName).first {
                 completion([.success(with: INMediaItem(identifier: track.stableId, title: track.title, type: .song, artwork: nil, artist: track.artistName))])
                 return
             }
             // Default: the currently playing song (the app resolves it).
-            completion([.success(with: INMediaItem(identifier: "current_track", title: Self.text("Current Song", "Morceau en cours"), type: .song, artwork: nil, artist: nil))])
+            completion([.success(with: INMediaItem(identifier: "current_track", title: Self.text("Current Song", "Brano in ascolto"), type: .song, artwork: nil, artist: nil))])
         }
     }
 
@@ -474,8 +478,8 @@ class IntentHandler: INExtension, INPlayMediaIntentHandling, INAddMediaIntentHan
 
     // MARK: Helpers
 
-    static func text(_ english: String, _ french: String) -> String {
-        SiriPhrase.prefersFrench ? french : english
+    static func text(_ english: String, _ italian: String) -> String {
+        SiriPhrase.prefersItalian ? italian : english
     }
 
     static func item(_ identifier: String, _ title: String, _ type: INMediaItemType, artist: String? = nil) -> INMediaItem {
@@ -552,7 +556,7 @@ private struct SiriRequest: @unchecked Sendable {
                     return [Handler.item("playlist_\(playlist.id)", playlist.name, .playlist)]
                 }
             }
-            return [Handler.item("music_all", Handler.text("My Music", "Ma musique"), .music)]
+            return [Handler.item("music_all", Handler.text("My Music", "La mia musica"), .music)]
         }
 
         let snapshot = SiriLibraryCache.shared.snapshot()
@@ -582,7 +586,7 @@ private struct SiriRequest: @unchecked Sendable {
                 return [Handler.item("liked_songs", Handler.text("Liked Songs", "Titres likés"), .playlist)]
             }
             if SiriPhrase.isAllMusic(name) {
-                return [Handler.item("music_all", Handler.text("My Music", "Ma musique"), .music)]
+                return [Handler.item("music_all", Handler.text("My Music", "La mia musica"), .music)]
             }
             if let shelf = SiriPhrase.mixShelf(name) {
                 if let mix = ranker.bestMix(key), mix.score >= 0.85 {

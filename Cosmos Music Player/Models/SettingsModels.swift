@@ -378,7 +378,7 @@ struct DeleteSettings: Codable {
 
         if let data = try? JSONEncoder().encode(settings) {
             UserDefaults.standard.set(data, forKey: "DeleteSettings")
-            let notify = {
+            let notify: @Sendable () -> Void = {
                 NotificationCenter.default.post(name: .cosmosSettingsDidChange, object: nil)
             }
             if Thread.isMainThread {

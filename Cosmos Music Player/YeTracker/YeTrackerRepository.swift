@@ -82,7 +82,7 @@ actor YeTrackerRepository {
             extras[key] = cached
             Task {
                 if let fresh: YeSectionTab<T> = try? await self.fetch(self.tabURL(key), policy: .reloadRevalidatingCacheData) {
-                    await self.storeExtra(key, fresh)
+                    self.storeExtra(key, fresh)
                 }
             }
             return cached

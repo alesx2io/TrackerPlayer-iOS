@@ -480,7 +480,7 @@ class EQManager: ObservableObject {
     func updatePresetBands(_ preset: EQPreset, frequencies: [Double], gains: [Double], bandwidths: [Double]) async throws {
         let currentTime = Int64(Date().timeIntervalSince1970)
 
-        try await databaseManager.write { db in
+        try databaseManager.write { db in
             // Update preset timestamp
             var updatedPreset = preset
             updatedPreset.updatedAt = currentTime
@@ -492,7 +492,7 @@ class EQManager: ObservableObject {
             // Insert new bands
             let bandCount = min(min(frequencies.count, gains.count), bandwidths.count)
             for index in 0..<bandCount {
-                var band = EQBand(
+                let band = EQBand(
                     presetId: preset.id!,
                     frequency: frequencies[index],
                     gain: gains[index],

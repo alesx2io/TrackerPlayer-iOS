@@ -777,9 +777,9 @@ private struct TrailingOcclusionPadding: ViewModifier {
 private struct DefaultSidebarPlacement: ViewModifier {
     #if DEBUG
     /// -cosmosDebugSidebar 1 opens the sidebar at any width, for screenshots.
-    private static let debugForcesSidebar = UserDefaults.standard.bool(forKey: "cosmosDebugSidebar")
+    nonisolated private static let debugForcesSidebar = UserDefaults.standard.bool(forKey: "cosmosDebugSidebar")
     #else
-    private static let debugForcesSidebar = false
+    nonisolated private static let debugForcesSidebar = false
     #endif
 
     func body(content: Content) -> some View {

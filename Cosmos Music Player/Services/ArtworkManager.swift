@@ -507,7 +507,7 @@ class ArtworkManager: ObservableObject {
 
             if let folderArtworkPath = self.folderArtworkPath(for: track),
                DatabaseManager.canonicalPath(url.path) == DatabaseManager.canonicalPath(folderArtworkPath) {
-                await self.loadFolderArtwork(for: track, imagePath: folderArtworkPath, requestDownload: false)
+                _ = await self.loadFolderArtwork(for: track, imagePath: folderArtworkPath, requestDownload: false)
                 return
             }
 

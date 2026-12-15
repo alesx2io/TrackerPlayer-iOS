@@ -35,7 +35,7 @@ struct EqualizerBarsExact: View {
         .frame(width: isLarge ? 12 : 10, height: isLarge ? 20 : 12)
         .id(restartKey)                 // force view identity reset on key change
         .task(id: restartKey) { restart() } // runs on mount and when key changes
-        .onChange(of: scenePhase) { p in
+        .onChange(of: scenePhase) { _, p in
             if p == .active { restart() }   // recover after app foregrounding
         }
     }
@@ -1672,7 +1672,7 @@ enum PlayerBackgroundStyle: String, CaseIterable, Identifiable {
         }
     }
 
-    static var deviceDefault: PlayerBackgroundStyle {
+    @MainActor static var deviceDefault: PlayerBackgroundStyle {
         UIDevice.current.userInterfaceIdiom == .pad ? .blend : .blurredCover
     }
 
@@ -2879,7 +2879,7 @@ private struct SongListRowModifier: ViewModifier {
             .listRowBackground(Color.clear)
             // Callers measure from the 16-point margin; the row starts at the
             // page's, 20 points on iPad, and the separator moves with it.
-            .alignmentGuide(.listRowSeparatorLeading) { _ in separatorLeading + pageMargin - Design.Spacing.l }
+            .alignmentGuide(.listRowSeparatorLeading) { [separatorLeading, pageMargin] _ in separatorLeading + pageMargin - Design.Spacing.l }
             .swipeActions(edge: .leading, allowsFullSwipe: true) {
                 if swipeActionsEnabled && !recentlyActed {
                     Button {
@@ -2941,7 +2941,7 @@ struct WaveformView: View {
         .onDisappear {
             stopWaveform()
         }
-        .onChange(of: isPlaying) { newValue in
+        .onChange(of: isPlaying) { _, newValue in
             if newValue {
                 startWaveform()
             } else {

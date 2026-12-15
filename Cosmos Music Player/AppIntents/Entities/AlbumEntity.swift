@@ -68,7 +68,7 @@ struct AlbumQuery {
 extension AlbumQuery: EntityQuery {
     func entities(for identifiers: [AlbumEntity.ID]) async throws -> [AlbumEntity] {
         do {
-            return try await store.albumEntities(for: identifiers)
+            return try store.albumEntities(for: identifiers)
         } catch {
             throw await IntentRuntime.userFacing(error, in: "AlbumQuery.entities")
         }
@@ -76,7 +76,7 @@ extension AlbumQuery: EntityQuery {
 
     func suggestedEntities() async throws -> [AlbumEntity] {
         do {
-            return try await store.allAlbumEntities(limit: 50)
+            return try store.allAlbumEntities(limit: 50)
         } catch {
             throw await IntentRuntime.userFacing(error, in: "AlbumQuery.suggestedEntities")
         }
@@ -87,7 +87,7 @@ extension AlbumQuery: EntityQuery {
 extension AlbumQuery: EntityStringQuery {
     func entities(matching string: String) async throws -> [AlbumEntity] {
         do {
-            return try await store.albumEntities(matching: string)
+            return try store.albumEntities(matching: string)
         } catch {
             throw await IntentRuntime.userFacing(error, in: "AlbumQuery.entities")
         }
@@ -100,14 +100,14 @@ extension AlbumQuery: IndexedEntityQuery {
         for identifiers: [String],
         indexDescription: CSSearchableIndexDescription
     ) async throws {
-        let entities = try await store.albumEntities(for: identifiers)
+        let entities = try store.albumEntities(for: identifiers)
         try await CSSearchableIndex(name: SpotlightLibraryIndexer.indexName).indexAppEntities(entities)
     }
 
     func reindexAllEntities(
         indexDescription: CSSearchableIndexDescription
     ) async throws {
-        let entities = try await store.allAlbumEntities()
+        let entities = try store.allAlbumEntities()
         try await CSSearchableIndex(name: SpotlightLibraryIndexer.indexName).indexAppEntities(entities)
     }
 }

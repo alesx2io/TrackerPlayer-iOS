@@ -9,13 +9,153 @@ import UIKit
 import Social
 import UniformTypeIdentifiers
 
-class ShareViewController: SLComposeServiceViewController {
-
+/// Writes the shared files' references for the main app. Item providers call back on their own
+/// queues, possibly together: the lock keeps the list and the count consistent.
+nonisolated final class SharedAudioStore: @unchecked Sendable {
     /// How many files actually reached the shared container. The extension
     /// used to open the main app and report success unconditionally, so a
     /// share that matched nothing looked identical to one that worked.
     private var importedFileCount = 0
-    private let sharedFilesLock = NSLock()
+    private let lock = NSLock()
+
+    /// Everything the main app can index. The share extension used to accept
+    /// only mp3/flac/wav while its activation rule matched any file, so
+    /// sharing an m4a, aac, opus, ogg, dsf or dff ran the whole flow and
+    /// silently imported nothing.
+    static let supportedAudioExtensions: Set<String> = [
+        "mp3", "flac", "wav", "m4a", "aac", "opus", "ogg", "oga", "dsf", "dff"
+    ]
+
+    static func isSupportedAudioFileName(_ name: String) -> Bool {
+        supportedAudioExtensions.contains(
+            (name as NSString).pathExtension.lowercased()
+        )
+    }
+
+    func processFolder(at folderURL: URL) {
+        var audioFilesFound = 0
+
+        do {
+            let contents = try FileManager.default.contentsOfDirectory(at: folderURL, includingPropertiesForKeys: [.isDirectoryKey], options: [])
+
+            print("📂 Found \(contents.count) items in folder: \(folderURL.lastPathComponent)")
+
+            for itemURL in contents {
+                var isDirectory: ObjCBool = false
+                FileManager.default.fileExists(atPath: itemURL.path, isDirectory: &isDirectory)
+
+                if isDirectory.boolValue {
+                    // Recursively process subdirectories
+                    print("📁 Processing subfolder: \(itemURL.lastPathComponent)")
+                    processFolder(at: itemURL)
+                } else {
+                    // Check if it's a supported audio file
+                    if Self.isSupportedAudioFileName(itemURL.lastPathComponent) {
+                        print("🎵 Found audio file: \(itemURL.lastPathComponent)")
+
+                        // Start accessing security-scoped resource for the individual file
+                        let fileAccessing = itemURL.startAccessingSecurityScopedResource()
+                        storeSharedURL(itemURL)
+                        if fileAccessing {
+                            itemURL.stopAccessingSecurityScopedResource()
+                        }
+
+                        audioFilesFound += 1
+                    }
+                }
+            }
+
+            if audioFilesFound > 0 {
+                print("✅ Successfully processed \(audioFilesFound) audio files from folder: \(folderURL.lastPathComponent)")
+            } else {
+                print("⚠️ No audio files found in folder: \(folderURL.lastPathComponent)")
+            }
+        } catch {
+            print("❌ Error reading folder contents for \(folderURL.lastPathComponent): \(error)")
+        }
+    }
+
+    func storeSharedURL(_ url: URL) {
+        print("💾 Attempting to store shared URL: \(url.lastPathComponent)")
+
+        // Reject network URLs
+        if let scheme = url.scheme?.lowercased(), ["http", "https", "ftp", "sftp"].contains(scheme) {
+            print("❌ Rejected network URL: \(url.absoluteString)")
+            return
+        }
+
+        guard Self.isSupportedAudioFileName(url.lastPathComponent) else {
+            print("❌ Not a format Ye Player can index: \(url.lastPathComponent)")
+            return
+        }
+
+        guard let sharedContainer = FileManager.default.containerURL(forSecurityApplicationGroupIdentifier: "group.app.yeplayer.ios") else {
+            print("❌ Failed to get shared container URL")
+            return
+        }
+
+        print("📁 Shared container URL: \(sharedContainer.path)")
+
+        let sharedDataURL = sharedContainer.appendingPathComponent("SharedAudioFiles.plist")
+        print("💾 Shared data URL: \(sharedDataURL.path)")
+
+        do {
+            // Create bookmark data for security-scoped access
+            let bookmarkData = try url.bookmarkData(options: .minimalBookmark, includingResourceValuesForKeys: nil, relativeTo: nil)
+
+            // NSItemProvider completion handlers may arrive concurrently. Keep
+            // the plist read/append/write and the success counter in one
+            // critical section so sibling attachments cannot overwrite one
+            // another (or race a folder attachment's serial enumeration).
+            lock.lock()
+            defer { lock.unlock() }
+
+            // Load existing shared files or create new array
+            var sharedFiles: [[String: Data]] = []
+            if FileManager.default.fileExists(atPath: sharedDataURL.path) {
+                print("📄 Existing plist found, loading...")
+                if let data = try? Data(contentsOf: sharedDataURL),
+                   let plist = try? PropertyListSerialization.propertyList(from: data, options: [], format: nil) as? [[String: Data]] {
+                    sharedFiles = plist
+                    print("📄 Loaded \(sharedFiles.count) existing entries")
+                }
+            } else {
+                print("📄 No existing plist, creating new one")
+            }
+
+            // Add new file info with folder path for playlist creation
+            let parentFolder = url.deletingLastPathComponent()
+            let fileInfo: [String: Data] = [
+                "url": url.absoluteString.data(using: .utf8) ?? Data(),
+                "bookmark": bookmarkData,
+                "filename": url.lastPathComponent.data(using: .utf8) ?? Data(),
+                "folderPath": parentFolder.path.data(using: .utf8) ?? Data(),
+                "folderName": parentFolder.lastPathComponent.data(using: .utf8) ?? Data()
+            ]
+            sharedFiles.append(fileInfo)
+            print("➕ Added new file entry, total entries: \(sharedFiles.count)")
+
+            // Save updated list
+            let plistData = try PropertyListSerialization.data(fromPropertyList: sharedFiles, format: .xml, options: 0)
+            try plistData.write(to: sharedDataURL, options: .atomic)
+
+            print("✅ Successfully stored shared audio file reference: \(url.lastPathComponent)")
+            importedFileCount += 1
+        } catch {
+            print("❌ Failed to store shared audio file reference: \(error)")
+        }
+    }
+
+    var storedCount: Int {
+        lock.lock()
+        defer { lock.unlock() }
+        return importedFileCount
+    }
+}
+
+class ShareViewController: SLComposeServiceViewController {
+
+    private let store = SharedAudioStore()
     private var isProcessingAttachments = false
     private var hasCompletedRequest = false
     private var isPresentingNothingImportedAlert = false
@@ -85,19 +225,13 @@ class ShareViewController: SLComposeServiceViewController {
 
         group.notify(queue: .main) { [weak self] in
             print("✅ All attachments processed, completing request")
-            self?.isProcessingAttachments = false
-            self?.completeRequest()
+            MainActor.assumeIsolated {
+                self?.isProcessingAttachments = false
+                self?.completeRequest()
+            }
         }
     }
     
-    /// Everything the main app can index. The share extension used to accept
-    /// only mp3/flac/wav while its activation rule matched any file, so
-    /// sharing an m4a, aac, opus, ogg, dsf or dff ran the whole flow and
-    /// silently imported nothing.
-    static let supportedAudioExtensions: Set<String> = [
-        "mp3", "flac", "wav", "m4a", "aac", "opus", "ogg", "oga", "dsf", "dff"
-    ]
-
     /// Concrete identifiers worth asking `loadItem` for, most specific first.
     /// iOS declares no UTI at all for Opus, OGG or DSD, which is exactly why
     /// the extension-name fallback below has to exist.
@@ -115,12 +249,6 @@ class ShareViewController: SLComposeServiceViewController {
         "com.sony.dsdiff"
     ]
 
-    static func isSupportedAudioFileName(_ name: String) -> Bool {
-        supportedAudioExtensions.contains(
-            (name as NSString).pathExtension.lowercased()
-        )
-    }
-
     private func isAudioFile(_ attachment: NSItemProvider) -> Bool {
         if attachment.hasItemConformingToTypeIdentifier(UTType.audio.identifier) {
             return true
@@ -133,7 +261,7 @@ class ShareViewController: SLComposeServiceViewController {
 
         // Opus/OGG/DSD arrive as a dynamic type conforming only to
         // public.data, so the name is the only thing left to go on.
-        if let name = attachment.suggestedName, Self.isSupportedAudioFileName(name) {
+        if let name = attachment.suggestedName, SharedAudioStore.isSupportedAudioFileName(name) {
             return true
         }
 
@@ -175,14 +303,14 @@ class ShareViewController: SLComposeServiceViewController {
         return false
     }
     
-    private func copyAudioFile(_ attachment: NSItemProvider, completion: @escaping () -> Void) {
+    private func copyAudioFile(_ attachment: NSItemProvider, completion: @escaping @Sendable () -> Void) {
         guard let typeIdentifier = audioTypeIdentifier(for: attachment) else {
             print("❌ Attachment registered no usable type identifier")
             completion()
             return
         }
 
-        attachment.loadItem(forTypeIdentifier: typeIdentifier, options: nil) { [weak self] (item, error) in
+        attachment.loadItem(forTypeIdentifier: typeIdentifier, options: nil) { @Sendable [store] (item, error) in
             defer { completion() }
 
             guard error == nil, let url = item as? URL else {
@@ -190,11 +318,12 @@ class ShareViewController: SLComposeServiceViewController {
                 return
             }
 
-            self?.copyFileToSharedContainer(from: url)
+            // The main app reads the file itself: only its URL and bookmark are stored.
+            store.storeSharedURL(url)
         }
     }
 
-    private func processFolderContents(_ attachment: NSItemProvider, completion: @escaping () -> Void) {
+    private func processFolderContents(_ attachment: NSItemProvider, completion: @escaping @Sendable () -> Void) {
         // Try different type identifiers for folders
         let folderTypes = [
             UTType.folder.identifier,
@@ -219,7 +348,7 @@ class ShareViewController: SLComposeServiceViewController {
             return
         }
 
-        attachment.loadItem(forTypeIdentifier: typeIdentifier, options: nil) { [weak self] (item, error) in
+        attachment.loadItem(forTypeIdentifier: typeIdentifier, options: nil) { @Sendable [store] (item, error) in
             defer { completion() }
 
             guard error == nil else {
@@ -248,9 +377,9 @@ class ShareViewController: SLComposeServiceViewController {
             if !isDirectory.boolValue {
                 print("❌ Path is not a directory: \(folderURL.path)")
                 // Maybe it's a single file, let's try to process it as such
-                if Self.isSupportedAudioFileName(folderURL.lastPathComponent) {
+                if SharedAudioStore.isSupportedAudioFileName(folderURL.lastPathComponent) {
                     print("🎵 Treating as single audio file: \(folderURL.lastPathComponent)")
-                    self?.storeSharedURL(folderURL)
+                    store.storeSharedURL(folderURL)
                 }
                 return
             }
@@ -263,139 +392,14 @@ class ShareViewController: SLComposeServiceViewController {
                 }
             }
 
-            self?.processFolder(at: folderURL)
+            store.processFolder(at: folderURL)
         }
     }
 
-    private func processFolder(at folderURL: URL) {
-        var audioFilesFound = 0
-
-        do {
-            let contents = try FileManager.default.contentsOfDirectory(at: folderURL, includingPropertiesForKeys: [.isDirectoryKey], options: [])
-
-            print("📂 Found \(contents.count) items in folder: \(folderURL.lastPathComponent)")
-
-            for itemURL in contents {
-                var isDirectory: ObjCBool = false
-                FileManager.default.fileExists(atPath: itemURL.path, isDirectory: &isDirectory)
-
-                if isDirectory.boolValue {
-                    // Recursively process subdirectories
-                    print("📁 Processing subfolder: \(itemURL.lastPathComponent)")
-                    processFolder(at: itemURL)
-                } else {
-                    // Check if it's a supported audio file
-                    if Self.isSupportedAudioFileName(itemURL.lastPathComponent) {
-                        print("🎵 Found audio file: \(itemURL.lastPathComponent)")
-
-                        // Start accessing security-scoped resource for the individual file
-                        let fileAccessing = itemURL.startAccessingSecurityScopedResource()
-                        storeSharedURL(itemURL)
-                        if fileAccessing {
-                            itemURL.stopAccessingSecurityScopedResource()
-                        }
-
-                        audioFilesFound += 1
-                    }
-                }
-            }
-
-            if audioFilesFound > 0 {
-                print("✅ Successfully processed \(audioFilesFound) audio files from folder: \(folderURL.lastPathComponent)")
-            } else {
-                print("⚠️ No audio files found in folder: \(folderURL.lastPathComponent)")
-            }
-        } catch {
-            print("❌ Error reading folder contents for \(folderURL.lastPathComponent): \(error)")
-        }
-    }
-
-    private func copyFileToSharedContainer(from sourceURL: URL) {
-        // Instead of copying, store the URL and bookmark data for the main app to process
-        storeSharedURL(sourceURL)
-    }
-
-    private func storeSharedURL(_ url: URL) {
-        print("💾 Attempting to store shared URL: \(url.lastPathComponent)")
-
-        // Reject network URLs
-        if let scheme = url.scheme?.lowercased(), ["http", "https", "ftp", "sftp"].contains(scheme) {
-            print("❌ Rejected network URL: \(url.absoluteString)")
-            return
-        }
-
-        guard Self.isSupportedAudioFileName(url.lastPathComponent) else {
-            print("❌ Not a format Ye Player can index: \(url.lastPathComponent)")
-            return
-        }
-
-        guard let sharedContainer = FileManager.default.containerURL(forSecurityApplicationGroupIdentifier: "group.app.yeplayer.ios") else {
-            print("❌ Failed to get shared container URL")
-            return
-        }
-
-        print("📁 Shared container URL: \(sharedContainer.path)")
-
-        let sharedDataURL = sharedContainer.appendingPathComponent("SharedAudioFiles.plist")
-        print("💾 Shared data URL: \(sharedDataURL.path)")
-
-        do {
-            // Create bookmark data for security-scoped access
-            let bookmarkData = try url.bookmarkData(options: .minimalBookmark, includingResourceValuesForKeys: nil, relativeTo: nil)
-
-            // NSItemProvider completion handlers may arrive concurrently. Keep
-            // the plist read/append/write and the success counter in one
-            // critical section so sibling attachments cannot overwrite one
-            // another (or race a folder attachment's serial enumeration).
-            sharedFilesLock.lock()
-            defer { sharedFilesLock.unlock() }
-
-            // Load existing shared files or create new array
-            var sharedFiles: [[String: Data]] = []
-            if FileManager.default.fileExists(atPath: sharedDataURL.path) {
-                print("📄 Existing plist found, loading...")
-                if let data = try? Data(contentsOf: sharedDataURL),
-                   let plist = try? PropertyListSerialization.propertyList(from: data, options: [], format: nil) as? [[String: Data]] {
-                    sharedFiles = plist
-                    print("📄 Loaded \(sharedFiles.count) existing entries")
-                }
-            } else {
-                print("📄 No existing plist, creating new one")
-            }
-
-            // Add new file info with folder path for playlist creation
-            let parentFolder = url.deletingLastPathComponent()
-            let fileInfo: [String: Data] = [
-                "url": url.absoluteString.data(using: .utf8) ?? Data(),
-                "bookmark": bookmarkData,
-                "filename": url.lastPathComponent.data(using: .utf8) ?? Data(),
-                "folderPath": parentFolder.path.data(using: .utf8) ?? Data(),
-                "folderName": parentFolder.lastPathComponent.data(using: .utf8) ?? Data()
-            ]
-            sharedFiles.append(fileInfo)
-            print("➕ Added new file entry, total entries: \(sharedFiles.count)")
-
-            // Save updated list
-            let plistData = try PropertyListSerialization.data(fromPropertyList: sharedFiles, format: .xml, options: 0)
-            try plistData.write(to: sharedDataURL, options: .atomic)
-
-            print("✅ Successfully stored shared audio file reference: \(url.lastPathComponent)")
-            importedFileCount += 1
-        } catch {
-            print("❌ Failed to store shared audio file reference: \(error)")
-        }
-    }
-
-    private var storedImportCount: Int {
-        sharedFilesLock.lock()
-        defer { sharedFilesLock.unlock() }
-        return importedFileCount
-    }
-    
     private func completeRequest() {
         guard !hasCompletedRequest else { return }
 
-        guard storedImportCount > 0 else {
+        guard store.storedCount > 0 else {
             // Nothing matched. Say so rather than opening the app and letting
             // the user hunt for a track that was never imported.
             guard !isPresentingNothingImportedAlert else { return }
@@ -413,7 +417,7 @@ class ShareViewController: SLComposeServiceViewController {
     }
 
     private func presentNothingImportedAlert() {
-        let formats = ShareViewController.supportedAudioExtensions
+        let formats = SharedAudioStore.supportedAudioExtensions
             .sorted()
             .map { $0.uppercased() }
             .joined(separator: ", ")

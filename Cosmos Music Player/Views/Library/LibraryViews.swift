@@ -2793,11 +2793,6 @@ struct MusicFilePicker: UIViewControllerRepresentable {
             super.init()
         }
 
-        deinit {
-            // Ensure delegate is cleared on deallocation
-            picker?.delegate = nil
-        }
-
         func documentPicker(_ controller: UIDocumentPickerViewController, didPickDocumentsAt urls: [URL]) {
             onFilesPicked(urls)
             // Clean up delegate to prevent DocumentManager issues

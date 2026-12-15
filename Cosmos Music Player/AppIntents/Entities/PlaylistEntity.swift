@@ -80,7 +80,7 @@ struct PlaylistQuery {
 extension PlaylistQuery: EntityQuery {
     func entities(for identifiers: [PlaylistEntity.ID]) async throws -> [PlaylistEntity] {
         do {
-            return try await store.playlistEntities(for: identifiers)
+            return try store.playlistEntities(for: identifiers)
         } catch {
             throw await IntentRuntime.userFacing(error, in: "PlaylistQuery.entities")
         }
@@ -88,7 +88,7 @@ extension PlaylistQuery: EntityQuery {
 
     func suggestedEntities() async throws -> [PlaylistEntity] {
         do {
-            return try await store.allPlaylistEntities()
+            return try store.allPlaylistEntities()
         } catch {
             throw await IntentRuntime.userFacing(error, in: "PlaylistQuery.suggestedEntities")
         }
@@ -99,7 +99,7 @@ extension PlaylistQuery: EntityQuery {
 extension PlaylistQuery: EntityStringQuery {
     func entities(matching string: String) async throws -> [PlaylistEntity] {
         do {
-            return try await store.playlistEntities(matching: string)
+            return try store.playlistEntities(matching: string)
         } catch {
             throw await IntentRuntime.userFacing(error, in: "PlaylistQuery.entities")
         }
@@ -112,14 +112,14 @@ extension PlaylistQuery: IndexedEntityQuery {
         for identifiers: [String],
         indexDescription: CSSearchableIndexDescription
     ) async throws {
-        let entities = try await store.playlistEntities(for: identifiers)
+        let entities = try store.playlistEntities(for: identifiers)
         try await CSSearchableIndex(name: SpotlightLibraryIndexer.indexName).indexAppEntities(entities)
     }
 
     func reindexAllEntities(
         indexDescription: CSSearchableIndexDescription
     ) async throws {
-        let entities = try await store.allPlaylistEntities()
+        let entities = try store.allPlaylistEntities()
         try await CSSearchableIndex(name: SpotlightLibraryIndexer.indexName).indexAppEntities(entities)
     }
 }

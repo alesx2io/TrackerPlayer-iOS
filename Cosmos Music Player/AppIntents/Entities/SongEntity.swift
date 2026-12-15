@@ -79,7 +79,7 @@ extension SongQuery: EntityQuery {
     func entities(for identifiers: [SongEntity.ID]) async throws -> [SongEntity] {
         SiriDiag.log("APP SongQuery.entities(for:) ids=\(identifiers)")
         do {
-            return try await store.songEntities(for: identifiers)
+            return try store.songEntities(for: identifiers)
         } catch {
             throw await IntentRuntime.userFacing(error, in: "SongQuery.entities(for:)")
         }
@@ -87,7 +87,7 @@ extension SongQuery: EntityQuery {
 
     func suggestedEntities() async throws -> [SongEntity] {
         do {
-            return try await store.suggestedSongEntities()
+            return try store.suggestedSongEntities()
         } catch {
             throw await IntentRuntime.userFacing(error, in: "SongQuery.suggestedEntities")
         }
@@ -99,7 +99,7 @@ extension SongQuery: EntityStringQuery {
     func entities(matching string: String) async throws -> [SongEntity] {
         let results: [SongEntity]
         do {
-            results = try await store.songEntities(matching: string)
+            results = try store.songEntities(matching: string)
         } catch {
             throw await IntentRuntime.userFacing(error, in: "SongQuery.entities(matching:)")
         }
@@ -114,14 +114,14 @@ extension SongQuery: IndexedEntityQuery {
         for identifiers: [String],
         indexDescription: CSSearchableIndexDescription
     ) async throws {
-        let entities = try await store.songEntities(for: identifiers)
+        let entities = try store.songEntities(for: identifiers)
         try await CSSearchableIndex(name: SpotlightLibraryIndexer.indexName).indexAppEntities(entities)
     }
 
     func reindexAllEntities(
         indexDescription: CSSearchableIndexDescription
     ) async throws {
-        let entities = try await store.allSongEntities()
+        let entities = try store.allSongEntities()
         try await CSSearchableIndex(name: SpotlightLibraryIndexer.indexName).indexAppEntities(entities)
     }
 }

@@ -338,7 +338,7 @@ struct YePhotoThemePage: View {
                     .listRowInsets(EdgeInsets(top: 8, leading: 16, bottom: 8, trailing: 16))
                     .fullScreenCover(isPresented: $editing) { YePhotoEditor(image: image) }
                 }
-                PhotosPicker(selection: $pick, matching: .images) {
+                PhotosPicker(selection: $pick, matching: .images) { [photoTheme, loading] in
                     HStack {
                         Label(photoTheme ? "Cambia foto" : "Scegli una foto", systemImage: "photo")
                         if loading { Spacer(); ProgressView() }

@@ -4320,8 +4320,8 @@ class PlayerEngine: NSObject, ObservableObject {
         }
         guard !urls.isEmpty else { return }
         Task {
-            await YeTrackerStore.shared.prefetch(urls) { _ in
-                Task { @MainActor [weak self] in self?.preloadAndScheduleNextIfNeeded() }
+            await YeTrackerStore.shared.prefetch(urls) { [weak self] _ in
+                Task { @MainActor in self?.preloadAndScheduleNextIfNeeded() }
             }
         }
     }
@@ -6042,7 +6042,7 @@ class PlayerEngine: NSObject, ObservableObject {
 
     private nonisolated func loadArtworkFromAVAsset(url: URL) -> MPMediaItemArtwork? {
         do {
-            let asset = AVAsset(url: url)
+            let asset = AVURLAsset(url: url)
 
             // Use synchronous metadata loading for compatibility
             let commonMetadata = asset.commonMetadata
@@ -6595,7 +6595,7 @@ class PlayerEngine: NSObject, ObservableObject {
 
         let halfWindow = maxPersistedQueueSize / 2
         var start = max(0, currentIndex - halfWindow)
-        var end = min(trackIds.count, start + maxPersistedQueueSize)
+        let end = min(trackIds.count, start + maxPersistedQueueSize)
         start = max(0, end - maxPersistedQueueSize)
 
         let cappedTrackIds = Array(trackIds[start..<end])
