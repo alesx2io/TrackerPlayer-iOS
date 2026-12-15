@@ -1354,3 +1354,9 @@
 "Scegli quali mostrare sotto i controlli e in che ordine." = "Choose which ones show under the controls, and in what order.";
 "Trascina le maniglie per cambiare l'ordine. Con più di sei pulsanti la riga diventa stretta." = "Drag the handles to change the order. With more than six buttons the row gets tight.";
 "Ordine iniziale" = "Default order";
+"Riproduci/Pausa" = "Play/Pause";
+"Riproduce o mette in pausa Ye Player." = "Plays or pauses Ye Player.";
+"Libreria in casuale" = "Shuffle library";
+"Ascolta tutta la libreria in ordine casuale." = "Plays your whole library in random order.";
+"Ultima playlist" = "Last playlist";
+"Riprende l'ultima playlist ascoltata." = "Plays the last playlist you listened to.";

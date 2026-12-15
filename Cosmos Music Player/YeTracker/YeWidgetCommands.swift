@@ -17,6 +17,14 @@ enum YeWidgetCommands {
         case .toggle:
             if engine.isPlaying { engine.pause() } else { engine.play() }
             await Task.yield()
+        case .shuffleAll:
+            let tracks = (try? DatabaseManager.shared.getTracksPaginated(limit: 100_000, offset: 0)) ?? []
+            _ = await CosmosSiriActions.play(tracks, shuffled: true, source: "shuffle")
+        case .lastPlaylist:
+            let db = DatabaseManager.shared
+            let last = (try? db.getAllPlaylists())?.filter { $0.lastPlayedAt > 0 }.max { $0.lastPlayedAt < $1.lastPlayedAt }
+            guard let id = last?.id, let tracks = try? db.getTracksForPlaylists([id])[id], !tracks.isEmpty else { break }
+            _ = await CosmosSiriActions.play(tracks, source: "playlist")
         case .next, .previous:
             let before = engine.currentTrack?.stableId
             // L'app resta attiva finché il brano nuovo non è partito, anche dopo la risposta al widget.

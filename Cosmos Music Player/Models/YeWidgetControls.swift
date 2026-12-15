@@ -8,7 +8,7 @@ import Foundation
 // solo per i pulsanti, l'app registra all'avvio chi li esegue davvero.
 
 enum YeWidgetAction: String, Sendable {
-    case toggle, next, previous
+    case toggle, next, previous, shuffleAll, lastPlaylist
 }
 
 @MainActor
@@ -37,6 +37,32 @@ struct YeWidgetNextIntent: AudioPlaybackIntent {
     @MainActor
     func perform() async throws -> some IntentResult {
         await YeWidgetControlHandler.perform?(.next)
+        return .result()
+    }
+}
+
+/// Centro di Controllo: tutta la libreria in ordine casuale (come il riquadro di Android).
+struct YeControlShuffleAllIntent: AudioPlaybackIntent {
+    static let title: LocalizedStringResource = "Libreria in casuale"
+    static let isDiscoverable = false
+    init() {}
+
+    @MainActor
+    func perform() async throws -> some IntentResult {
+        await YeWidgetControlHandler.perform?(.shuffleAll)
+        return .result()
+    }
+}
+
+/// Centro di Controllo: riprende l'ultima playlist ascoltata.
+struct YeControlLastPlaylistIntent: AudioPlaybackIntent {
+    static let title: LocalizedStringResource = "Ultima playlist"
+    static let isDiscoverable = false
+    init() {}
+
+    @MainActor
+    func perform() async throws -> some IntentResult {
+        await YeWidgetControlHandler.perform?(.lastPlaylist)
         return .result()
     }
 }

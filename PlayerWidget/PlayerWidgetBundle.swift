@@ -14,13 +14,15 @@ struct PlayerWidgetBundle: WidgetBundle {
         PlayerWidget()
         PlayerCoverWidget()
         PlaylistWidget()
+        YePlayPauseControl()
+        YeShuffleAllControl()
+        YeLastPlaylistControl()
         #if YE_WIDGET_TEST
         YeTest1()
         YeTest2()
         YeTest3()
         YeTest4()
         #endif
-        // PlayerWidgetControl() - Control Center widget (iOS 18+)
         // PlayerWidgetLiveActivity() - Live Activity / Dynamic Island
     }
 }
