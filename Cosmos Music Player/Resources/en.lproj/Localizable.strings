@@ -855,16 +855,6 @@
 "You already have %@. %@ is in it." = "You already have %@. %@ is in it.";
 "You already have a playlist called %@." = "You already have a playlist called %@.";
 "various_artists" = "Various Artists";
-"support_cosmos" = "Support Ye Player";
-"support_prompt_message" = "Ye Player is free and open source. If you enjoy it, a donation helps keep it going.";
-"support_footer" = "Donations go through PayPal or GitHub Sponsors.";
-"support_monthly_reminder" = "Monthly Reminder";
-"support_not_now" = "Not Now";
-"support_dont_ask_again" = "Don’t Ask Again";
-"support_paypal" = "Donate with PayPal";
-"support_github" = "Sponsor on GitHub";
-"support_i_donated" = "I’ve Donated ❤️";
-"support_thank_you_badge" = "Thank you for your support";
 "sort_release_oldest" = "Release Year (Oldest)";
 "sort_release_newest" = "Release Year (Newest)";
 "volume_levelling" = "Volume Levelling";
@@ -1283,3 +1273,4 @@
 "Filtri" = "Filters";
 "Filtri (%lld)" = "Filters (%lld)";
 "Togli i filtri" = "Clear filters";
+"Basato su Cosmos Music Player" = "Based on Cosmos Music Player";

@@ -27,13 +27,6 @@ struct SettingsView: View {
     @AppStorage(VolumeLevellingMode.storageKey) private var volumeLevelling: VolumeLevellingMode = .off
     @State private var showClearHistoryPrompt = false
     @State private var siriStatus = SiriEntitlement.available ? INPreferences.siriAuthorizationStatus() : .restricted
-    @AppStorage(SupportCosmos.reminderEnabledKey) private var supportReminder = true
-    @AppStorage(SupportCosmos.supporterKey) private var isSupporter = false
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
-    /// Where "I've Donated" sits on screen, and where its hearts rise from.
-    @State private var donatedButtonFrame: CGRect = .zero
-    @State private var heartBurstOrigin: CGPoint?
-    @Environment(\.openURL) private var openURL
     /// Ye Player: ricerca tra le impostazioni.
     @State private var settingsQuery = ""
     #if DEBUG
@@ -92,6 +85,19 @@ struct SettingsView: View {
                             }
                         }
                     }
+                    // Il progetto da cui nasce Ye Player.
+                    if let url = URL(string: "https://github.com/clquwu/Cosmos-Music-Player") {
+                        Link(destination: url) {
+                            HStack {
+                                Text("Basato su Cosmos Music Player")
+                                    .foregroundStyle(.primary)
+                                Spacer()
+                                Image(systemName: "arrow.up.right.square")
+                                    .foregroundStyle(.secondary)
+                                    .accessibilityHidden(true)
+                            }
+                        }
+                    }
                 }
 
                 #if DEBUG
@@ -125,21 +131,6 @@ struct SettingsView: View {
                 debugPage = UserDefaults.standard.string(forKey: "cosmosDebugSettingsPage")
             }
             #endif
-            .sensoryFeedback(.success, trigger: isSupporter) { _, new in new }
-            .overlay {
-                if let origin = heartBurstOrigin {
-                    GeometryReader { proxy in
-                        let frame = proxy.frame(in: .global)
-                        HeartBurstView()
-                            .position(x: origin.x - frame.minX, y: origin.y - frame.minY)
-                    }
-                    .ignoresSafeArea()
-                    .task {
-                        try? await Task.sleep(for: .seconds(2.6))
-                        heartBurstOrigin = nil
-                    }
-                }
-            }
             .toolbar {
                 if !isTab {
                     ToolbarItem(placement: .confirmationAction) {
@@ -603,28 +594,6 @@ struct SettingsView: View {
                 }
             }
             .padding(.vertical, 2)
-        }
-    }
-
-
-    private func donateRow(_ title: String, systemImage: String, iconColor: Color, url: URL) -> some View {
-        Button {
-            SupportCosmos.markPrompted()
-            openURL(url)
-        } label: {
-            HStack {
-                Label {
-                    Text(title)
-                        .foregroundStyle(.primary)
-                } icon: {
-                    Image(systemName: systemImage)
-                        .foregroundStyle(iconColor)
-                }
-                Spacer()
-                Image(systemName: "arrow.up.right.square")
-                    .foregroundStyle(.secondary)
-                    .accessibilityHidden(true)
-            }
         }
     }
 

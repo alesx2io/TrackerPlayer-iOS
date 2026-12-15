@@ -371,12 +371,9 @@ extension View {
     }
 }
 
-/// The app icon beside screen titles. A listener who said they donated
-/// (Settings › Support Cosmos) gets a small heart on its corner: a thank-you
-/// only, on trust.
+/// The app icon beside screen titles.
 struct CosmosLogo: View {
     let size: CGFloat
-    @AppStorage(SupportCosmos.supporterKey) private var isSupporter = false
 
     var body: some View {
         Image("AppLogo")
@@ -385,18 +382,6 @@ struct CosmosLogo: View {
             .frame(width: size, height: size)
             .clipShape(RoundedRectangle(cornerRadius: size / 4, style: .continuous))
             .shadow(color: .black.opacity(0.15), radius: 3, y: 1)
-            .overlay(alignment: .bottomTrailing) {
-                if isSupporter {
-                    Image(systemName: "heart.fill")
-                        .font(.system(size: size * 0.34, weight: .bold))
-                        .foregroundStyle(.pink)
-                        .padding(size * 0.07)
-                        .background(SurfaceColor.card, in: Circle())
-                        .offset(x: size * 0.18, y: size * 0.18)
-                        .transition(.scale.combined(with: .opacity))
-                }
-            }
-            .animation(.spring(duration: 0.4, bounce: 0.4), value: isSupporter)
     }
 }
 

@@ -479,16 +479,6 @@ struct Localized {
     static let volumeLevellingFooter = "volume_levelling_footer".localized
     static let sortReleaseOldest = "sort_release_oldest".localized
     static let sortReleaseNewest = "sort_release_newest".localized
-    static let supportIDonated = "support_i_donated".localized
-    static let supportThankYouBadge = "support_thank_you_badge".localized
-    static let supportPayPal = "support_paypal".localized
-    static let supportGitHub = "support_github".localized
-    static let supportCosmos = "support_cosmos".localized
-    static let supportPromptMessage = "support_prompt_message".localized
-    static let supportFooter = "support_footer".localized
-    static let supportMonthlyReminder = "support_monthly_reminder".localized
-    static let supportNotNow = "support_not_now".localized
-    static let supportDontAskAgain = "support_dont_ask_again".localized
     static let variousArtists = "various_artists".localized
     static let resumeOnCarPlayConnect = "resume_on_carplay_connect".localized
     static let addMusic = "add_music".localized

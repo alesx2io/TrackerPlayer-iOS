@@ -94,12 +94,6 @@ struct Cosmos_Music_PlayerApp: App {
 
     init() {
         Perf.beginLaunch()
-        #if DEBUG
-        // Undoes "I've Donated", to see its thank-you again.
-        if UserDefaults.standard.bool(forKey: "cosmosDebugResetSupporter") {
-            UserDefaults.standard.removeObject(forKey: SupportCosmos.supporterKey)
-        }
-        #endif
         if #available(iOS 26.0, *) {
             AppIntentsDependencies.register()
         }

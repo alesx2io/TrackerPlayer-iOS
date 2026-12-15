@@ -4397,9 +4397,9 @@ class AudioMetadataParser {
         var title: String?
         var artist: String?
         var album: String?
-        var albumArtist: String?
-        var trackNumber: Int?
-        var discNumber: Int?
+        let albumArtist: String? = nil
+        let trackNumber: Int? = nil
+        let discNumber: Int? = nil
         var year: Int?
         var hasEmbeddedArt = false
         var genre: String?
@@ -4612,7 +4612,6 @@ class AudioMetadataParser {
             let durationSeconds = properties.duration ?? 0
             let sampleRate = Int(properties.sampleRate ?? 0)
             let channels = Int(properties.channelCount ?? 0)
-            let bitDepth = 0  // BitDepth not directly available from AudioProperties
 
             // Extract metadata
             let title = metadata.title
@@ -4640,7 +4639,7 @@ class AudioMetadataParser {
                 year: year,
                 durationMs: Int(durationSeconds * 1000),
                 sampleRate: sampleRate,
-                bitDepth: bitDepth > 0 ? bitDepth : nil,
+                bitDepth: nil,  // Not available from AudioProperties
                 channels: channels,
                 replaygainTrackGain: metadata.replayGainTrackGain,
                 replaygainAlbumGain: metadata.replayGainAlbumGain,
