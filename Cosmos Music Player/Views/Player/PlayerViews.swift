@@ -1,3 +1,4 @@
+import Combine
 import SwiftUI
 import AVKit
 import CoreImage
@@ -648,6 +649,13 @@ struct PlayerView: View {
             } label: {
                 Label(Localized.sleepTimer, systemImage: sleepTimer.isActive ? "moon.zzz.fill" : "moon.zzz")
             }
+
+            Picker(selection: Binding(get: { YePlayback.speed }, set: { YePlayback.setSpeed($0) })) {
+                ForEach(YePlayback.speeds, id: \.self) { Text(verbatim: YePlayback.title($0)).tag($0) }
+            } label: {
+                Label("Velocità", systemImage: "gauge.with.dots.needle.67percent")
+            }
+            .pickerStyle(.menu)
         } label: {
             Image(systemName: "ellipsis")
                 .font(.body.weight(.semibold))
@@ -884,6 +892,7 @@ struct PlayerView: View {
             Button(Localized.sleepTimer60Minutes) {
                 startSleepTimer(minutes: 60)
             }
+            Button("A fine brano") { sleepTimer.startAtEndOfTrack() }
 
             if sleepTimer.isActive {
                 Divider()
@@ -1374,10 +1383,37 @@ final class SleepTimer: ObservableObject {
 
     private init() {}
 
-    var isActive: Bool { endDate != nil }
+    /// Il brano alla fine del quale fermarsi (Ye Player: "A fine brano").
+    @Published private var endOfTrackId: String?
+    private var trackObserver: AnyCancellable?
+
+    var isActive: Bool { endDate != nil || endOfTrackId != nil }
+    var stopsAtEndOfTrack: Bool { endOfTrackId != nil }
+
+    func startAtEndOfTrack() {
+        guard let id = PlayerEngine.shared.currentTrack?.stableId else { return }
+        cancel()
+        endOfTrackId = id
+        // Cambiando brano a mano il timer non vale più, come su Android.
+        trackObserver = PlayerEngine.shared.$currentTrack.sink { [weak self] track in
+            guard let self, let armed = self.endOfTrackId, track?.stableId != armed else { return }
+            self.endOfTrackId = nil
+        }
+        // Il brano dopo può essere già in coda nel motore: va tolto.
+        PlayerEngine.shared.queueDidChange()
+    }
+
+    /// Chiamato dal motore a fine brano: true = fermarsi qui.
+    func consumeEndOfTrack() -> Bool {
+        guard endOfTrackId != nil else { return false }
+        endOfTrackId = nil
+        trackObserver = nil
+        return true
+    }
+
 
     func start(minutes: Int) {
-        task?.cancel()
+        cancel()
         endDate = Date().addingTimeInterval(TimeInterval(minutes * 60))
 
         task = Task { @MainActor [weak self] in
@@ -1393,6 +1429,11 @@ final class SleepTimer: ObservableObject {
         task?.cancel()
         task = nil
         endDate = nil
+        trackObserver = nil
+        if endOfTrackId != nil {
+            endOfTrackId = nil
+            PlayerEngine.shared.queueDidChange()
+        }
     }
 }
 

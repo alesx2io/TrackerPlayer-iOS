@@ -211,7 +211,11 @@ final class YeDownloadCenter {
             onProgress(1)
         } else {
             let delegate = ProgressDelegate(onProgress)
-            let (temp, response) = try await URLSession.shared.download(from: file.url, delegate: delegate)
+            // "Solo con il Wi-Fi": senza Wi-Fi il download aspetta invece di fallire.
+            let wifiOnly = UserDefaults.standard.bool(forKey: YePrefs.downloadsWifiOnly)
+            var request = URLRequest(url: file.url)
+            request.allowsCellularAccess = !wifiOnly
+            let (temp, response) = try await (wifiOnly ? waitingSession : .shared).download(for: request, delegate: delegate)
             try Task.checkCancellation()
             if let http = response as? HTTPURLResponse, !(200..<300).contains(http.statusCode) {
                 throw URLError(.badServerResponse)
@@ -220,6 +224,12 @@ final class YeDownloadCenter {
         }
         return String(target.path.dropFirst(YeOffline.documents.path.count + 1))
     }
+
+    nonisolated private static let waitingSession: URLSession = {
+        let configuration = URLSessionConfiguration.default
+        configuration.waitsForConnectivity = true
+        return URLSession(configuration: configuration)
+    }()
 
     private final class ProgressDelegate: NSObject, URLSessionDownloadDelegate, @unchecked Sendable {
         let onProgress: @Sendable (Double) -> Void

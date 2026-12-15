@@ -129,6 +129,7 @@ struct Cosmos_Music_PlayerApp: App {
                     handleWillResignActive()
                 }
                 .task { YeDiscordPresence.shared.start() }
+                .task { YePlayback.start() }
                 .onOpenURL { url in
                     handleOpenURL(url)
                 }

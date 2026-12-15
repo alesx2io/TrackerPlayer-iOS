@@ -354,6 +354,8 @@ struct SettingsView: View {
                 Text(Localized.volumeLevellingFooter)
             }
 
+            YePlaybackSettingsSection()
+
             Section {
                 VStack(alignment: .leading, spacing: Design.Spacing.s) {
                     Text(Localized.dsdPlaybackMode)
@@ -740,7 +742,7 @@ private struct SettingsSearchEntry: Identifiable {
         .init(.updates, "Aggiornamenti", "Controlla, scarica, SideStore e AltStore", "arrow.down.app.fill", .orange,
               "aggiornamenti versione nuova scarica ipa sidestore altstore source updates version"),
         .init(.playback, "Riproduzione", "Equalizzatore, volume, testi, CarPlay", "play.fill", .pink,
-              "riproduzione equalizzatore volume normalizzazione livellamento replaygain dsd testi lyrics timer carplay coda playback equalizer loudness queue"),
+              "riproduzione equalizzatore volume normalizzazione livellamento replaygain dsd testi lyrics timer carplay coda velocità dissolvenza schermo acceso playback equalizer loudness queue speed crossfade screen awake"),
         .init(.eq, "Equalizzatore", "Bande e preset", "slider.vertical.3", .pink,
               "equalizzatore eq bassi alti preset bande equalizer bass treble"),
         .init(.library, "Libreria", "Cartelle, artisti, playlist automatiche", "music.note.list", .orange,

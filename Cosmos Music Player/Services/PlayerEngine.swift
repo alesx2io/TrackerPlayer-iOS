@@ -47,14 +47,14 @@ final class PlaybackProgress: ObservableObject {
     /// Starts or freezes the extrapolated clock. Called whenever the engine's
     /// playing state flips.
     func setPlaying(_ playing: Bool) {
-        let rate: Double = playing ? 1 : 0
+        let rate: Double = playing ? Double(YePlayback.speed) : 0
         guard rate != anchor.rate else { return }
         let now = CACurrentMediaTime()
         if playing {
             refreshOutputDelay()
             // A (re)start is a discontinuity: nothing is heard until the output
             // pipeline fills, so the floor holds the clock at the start point.
-            anchor = PlaybackAnchor(mediaTime: playbackTime, hostTime: now, rate: 1, floorTime: playbackTime)
+            anchor = PlaybackAnchor(mediaTime: playbackTime, hostTime: now, rate: rate, floorTime: playbackTime)
         } else {
             // Freeze where the extrapolation had got to rather than at the last
             // (up to a quarter-second stale) tick, so a pause never steps back.
@@ -783,8 +783,8 @@ class PlayerEngine: NSObject, ObservableObject {
     /// where it actually was. Stopping the engine drops everything already
     /// handed to the player node, including a gapless successor, so that
     /// bookkeeping has to be dropped with it.
-    private func rebuildNativeEQGraph() {
-        guard eqManager.nativeEQNodeNeedsRebuild else { return }
+    private func rebuildNativeEQGraph(force: Bool = false) {
+        guard force || eqManager.nativeEQNodeNeedsRebuild else { return }
 
         // SFBAudioEngine owns its own graph and its own 16-band EQ, so nothing
         // is rendering through our engine - but it may still be left running
@@ -2143,7 +2143,7 @@ class PlayerEngine: NSObject, ObservableObject {
             MPNowPlayingInfoPropertyElapsedPlaybackTime: currentTime,
             MPNowPlayingInfoPropertyDefaultPlaybackRate: 1.0,
             // In buffering l'orologio della schermata di blocco si ferma (nessun suono).
-            MPNowPlayingInfoPropertyPlaybackRate: isPlaying && !isBuffering ? 1.0 : 0.0,
+            MPNowPlayingInfoPropertyPlaybackRate: isPlaying && !isBuffering ? Double(YePlayback.speed) : 0.0,
             MPNowPlayingInfoPropertyPlaybackQueueCount: playbackQueue.count
         ]
 
@@ -4328,6 +4328,8 @@ class PlayerEngine: NSObject, ObservableObject {
 
     private func nextPlayableIndexForPreload() -> Int? {
         guard !playbackQueue.isEmpty, !isLoopingSong else { return nil }
+        // Ye Player: con la dissolvenza o il timer a fine brano il motore non deve proseguire da solo.
+        guard !SleepTimer.shared.stopsAtEndOfTrack, !YeCrossfade.shared.willHandle(currentTrack) else { return nil }
         if currentIndex < playbackQueue.count - 1 {
             return currentIndex + 1
         }
@@ -5793,6 +5795,12 @@ class PlayerEngine: NSObject, ObservableObject {
 
     private func handleTrackEnd() async {
         guard !isLoadingTrack, !isAdvancingTrack else { return }
+        // Ye Player: timer "A fine brano". Si prepara il brano dopo, ma in pausa.
+        if SleepTimer.shared.consumeEndOfTrack() {
+            print("🌙 Timer a fine brano: pausa")
+            await nextTrack(autoplay: false)
+            return
+        }
         isAdvancingTrack = true
         defer { isAdvancingTrack = false }
         let intentGeneration = playbackIntentGeneration
@@ -5870,6 +5878,42 @@ class PlayerEngine: NSObject, ObservableObject {
         stop()
     }
 
+
+    // MARK: - Ye Player: velocità e dissolvenza
+
+    func yeSpeedDidChange() {
+        if usingSFBEngine {
+            sfbAudioManager.yeApplySpeed()
+        } else if !eqManager.yeApplySpeed(), hasSetupAudioEngine {
+            rebuildNativeEQGraph(force: true)
+        }
+        progress.setPlaying(isPlaying)
+        updateNowPlayingElapsedTime()
+    }
+
+    /// La posizione letta adesso dal motore, anche in background.
+    var yeLiveTime: TimeInterval {
+        usingSFBEngine ? (sfbAudioManager.livePlaybackTime ?? playbackTime) : currentTimeForCurrentNativeFile()
+    }
+
+    var yeLevellingGain: Float { levellingGain(for: currentTrack) }
+
+    /// true se c'è un brano dopo, già sul telefono, a cui passare sfumando.
+    var yeCanCrossfade: Bool {
+        guard !isLoopingSong, !isLoadingTrack, !isAdvancingTrack, !isAudioSessionInterrupted else { return false }
+        let next = currentIndex + 1 < playbackQueue.count ? currentIndex + 1 : (isRepeating ? 0 : -1)
+        guard playbackQueue.indices.contains(next), next != currentIndex else { return false }
+        return FileManager.default.fileExists(atPath: DatabaseManager.localFileURL(forStoredPath: playbackQueue[next].path).path)
+    }
+
+    /// Passa al brano dopo come a fine brano; la coda di quello vecchio la suona YeCrossfade.
+    func yeCrossfadeAdvance() async { await handleTrackEnd() }
+
+    /// Rimette il volume giusto mentre la dissolvenza cambia `YeTestMute.fade`.
+    func yeApplyFade() {
+        sfbAudioManager.yeApplyFade()
+        if !usingSFBEngine { setNativeLevellingGain(nativeLevellingGain) }
+    }
 
     func stopPlaybackTimer() {
         playbackTimer?.invalidate()
@@ -5962,7 +6006,7 @@ class PlayerEngine: NSObject, ObservableObject {
 
         var info = MPNowPlayingInfoCenter.default().nowPlayingInfo ?? [:]
         info[MPNowPlayingInfoPropertyElapsedPlaybackTime] = nowPlayingElapsedTime()
-        info[MPNowPlayingInfoPropertyPlaybackRate] = isPlaying && !isBuffering ? 1.0 : 0.0
+        info[MPNowPlayingInfoPropertyPlaybackRate] = isPlaying && !isBuffering ? Double(YePlayback.speed) : 0.0
         MPNowPlayingInfoCenter.default().nowPlayingInfo = info
         MPNowPlayingInfoCenter.default().playbackState = isPlaying ? .playing : .paused
     }

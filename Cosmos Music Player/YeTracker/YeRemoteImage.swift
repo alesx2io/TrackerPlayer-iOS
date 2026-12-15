@@ -151,17 +151,22 @@ enum YeVideoPresenter {
     /// Riapre a schermo intero il video della barra.
     static func present() {
         let session = YeVideoSession.shared
+        // Il video è già nella finestrella sopra le altre app: basta chiuderla, si riapre da solo.
+        guard !session.isInPictureInPicture else { return }
         guard let player = session.player, let top = topController() else { return }
         PlayerEngine.shared.pause()
         let controller = YeVideoController()
         controller.player = player
         controller.modalPresentationStyle = .fullScreen
-        controller.allowsPictureInPicturePlayback = false
+        // Uscendo dall'app il video continua nella finestrella, come su Android.
+        controller.allowsPictureInPicturePlayback = true
+        controller.canStartPictureInPictureAutomaticallyFromInline = true
+        controller.delegate = session
         YeOrientation.setLandscapeAllowed(true)
         top.present(controller, animated: true) { player.play() }
     }
 
-    private static func topController() -> UIViewController? {
+    static func topController() -> UIViewController? {
         let scene = UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }
             .first { $0.activationState == .foregroundActive } ?? UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }.first
         var top = scene?.windows.first { $0.isKeyWindow }?.rootViewController ?? scene?.windows.first?.rootViewController
@@ -183,7 +188,7 @@ final class YeVideoController: AVPlayerViewController {
 /// Il video aperto per ultimo, che resta nella barra del mini player dopo averlo chiuso.
 @MainActor
 @Observable
-final class YeVideoSession {
+final class YeVideoSession: NSObject {
     static let shared = YeVideoSession()
 
     private(set) var player: AVPlayer?
@@ -192,17 +197,19 @@ final class YeVideoSession {
     private(set) var url: URL?
     var isPlaying = false
     var isActive: Bool { player != nil }
+    /// Il video è nella finestrella di sistema (Picture in Picture).
+    fileprivate(set) var isInPictureInPicture = false
     private var observation: NSKeyValueObservation?
     private var musicTask: Task<Void, Never>?
 
-    private init() {}
+    private override init() { super.init() }
 
     func start(url: URL, title: String?, thumbnail: URL?) {
         if self.url == url, player != nil { return }
         stop()
         let player = AVPlayer(url: url)
         player.allowsExternalPlayback = false        // niente pulsante di casting
-        player.isMuted = YeTestMute.factor == 0     // muto solo nei test sul simulatore
+        player.isMuted = YeTestMute.isMuted     // muto solo nei test sul simulatore
         self.player = player
         self.url = url
         self.title = title
@@ -238,6 +245,29 @@ final class YeVideoSession {
         title = nil
         thumbnail = nil
         isPlaying = false
+    }
+}
+
+extension YeVideoSession: @MainActor AVPlayerViewControllerDelegate {
+    func playerViewControllerWillStartPictureInPicture(_ controller: AVPlayerViewController) { isInPictureInPicture = true }
+
+    func playerViewControllerDidStopPictureInPicture(_ controller: AVPlayerViewController) { isInPictureInPicture = false }
+
+    func playerViewController(_ controller: AVPlayerViewController, failedToStartPictureInPictureWithError error: any Error) {
+        isInPictureInPicture = false
+    }
+
+    /// Dalla finestrella si torna al video a schermo intero.
+    func playerViewController(
+        _ controller: AVPlayerViewController,
+        restoreUserInterfaceForPictureInPictureStopWithCompletionHandler completionHandler: @escaping (Bool) -> Void
+    ) {
+        guard controller.presentingViewController == nil, let top = YeVideoPresenter.topController() else {
+            completionHandler(true)
+            return
+        }
+        YeOrientation.setLandscapeAllowed(true)
+        top.present(controller, animated: true) { completionHandler(true) }
     }
 }
 

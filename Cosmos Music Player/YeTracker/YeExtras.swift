@@ -899,7 +899,7 @@ private struct YeVideoPage: View {
                 let new = AVPlayer(url: url)
                 // Niente pulsante di casting/AirPlay sul video: non serve.
                 new.allowsExternalPlayback = false
-                new.isMuted = YeTestMute.factor == 0   // muto solo nei test sul simulatore
+                new.isMuted = YeTestMute.isMuted   // muto solo nei test sul simulatore
                 player = new
             }
             if isCurrent { player?.play() }

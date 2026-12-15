@@ -588,6 +588,7 @@ struct YeDownloadsSettingsPage: View {
     @State private var editMode: EditMode = .inactive
     @State private var confirmSelected = false
     @State private var playlistRequest: YePlaylistRequest?
+    @AppStorage(YePrefs.downloadsWifiOnly) private var wifiOnly = false
 
     /// I brani scaricati, filtrati dalla ricerca (titolo, era, sezione).
     private var entries: [YeOffline.Entry] {
@@ -634,6 +635,13 @@ struct YeDownloadsSettingsPage: View {
                 }
             } footer: {
                 Text("I file sono nell'app File, in \"Sul mio iPhone › Ye Player\", divisi per sezione ed era e con i nomi del tracker. I brani scaricati hanno il badge ⬇︎ nel tracker, in libreria e nella ricerca. Tieni premuto un brano o scorri verso sinistra per altre azioni.")
+            }
+            if !selecting {
+                Section {
+                    Toggle("Scarica solo con il Wi-Fi", isOn: $wifiOnly)
+                } footer: {
+                    Text("Senza Wi-Fi i download restano in attesa e partono quando torna.")
+                }
             }
             // Ye Player: elenco dei brani scaricati, con la ricerca.
             if !downloads.downloaded.isEmpty {

@@ -1275,3 +1275,14 @@
 "Filtri (%lld)" = "Filters (%lld)";
 "Togli i filtri" = "Clear filters";
 "Basato su Cosmos Music Player" = "Based on Cosmos Music Player";
+
+/* Riproduzione: velocità, dissolvenza, schermo acceso */
+"Scarica solo con il Wi-Fi" = "Download on Wi-Fi only";
+"Senza Wi-Fi i download restano in attesa e partono quando torna." = "Without Wi-Fi, downloads wait and start when it is back.";
+"A fine brano" = "End of song";
+"Velocità di riproduzione" = "Playback speed";
+"Dissolvenza tra i brani" = "Crossfade";
+"Schermo sempre acceso" = "Keep screen on";
+"Durata" = "Duration";
+"La dissolvenza vale per i brani già salvati sul telefono. Lo schermo resta acceso solo mentre suona la musica." = "Crossfade works for songs already saved on the phone. The screen stays on only while music is playing.";
+"%lld s" = "%lld s";

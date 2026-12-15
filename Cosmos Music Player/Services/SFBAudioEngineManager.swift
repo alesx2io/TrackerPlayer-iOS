@@ -109,12 +109,14 @@ class SFBAudioEngineManager: NSObject, ObservableObject, AudioPlayer.Delegate {
     fileprivate var yeStreamURL: URL?
     fileprivate var yeStreamObservers: [NSObjectProtocol] = []
     fileprivate var yeStreamTimeObserver: Any?
+    fileprivate var yeStreamEQ: YeStreamEQ?
+    fileprivate var yeStreamTrack: AVAssetTrack?
     fileprivate var yeStreamStatusObservation: NSKeyValueObservation?
     /// Ye Player: lo streaming aspetta dati dalla rete (buffering). Il motore lo inoltra all'interfaccia.
     var onStreamBufferingChanged: ((Bool) -> Void)?
     /// Una volta per brano in streaming, dopo 20 secondi di ascolto (o metà brano).
     var onStreamListened: (() -> Void)?
-    /// true mentre il brano attuale arriva in streaming (niente EQ né passaggio senza pause).
+    /// true mentre il brano attuale arriva in streaming (EQ a parte, niente passaggio senza pause).
     var isStreaming: Bool { yeStream != nil }
     private var updateTimer: Timer?
     private var eqAttachmentFailed = false
@@ -1061,6 +1063,7 @@ class SFBAudioEngineManager: NSObject, ObservableObject, AudioPlayer.Delegate {
         successorLevelling.clear()
         levellingGain = next.levellingGain
         applyLevellingToMixer()
+        yeApplySpeed()
 
         print("⏭️ SFBAudioEngine continued gaplessly into: \(next.url.lastPathComponent)")
         onGaplessTrackStarted?(next.url)
@@ -1182,6 +1185,7 @@ class SFBAudioEngineManager: NSObject, ObservableObject, AudioPlayer.Delegate {
             if let decoder = loadedDecoder {
                 attachEqualizerToEngine(with: decoder.processingFormat)
             }
+            yeApplySpeed()
             print("▶️ SFBAudioEngine resumed playback")
         } else {
             throw NSError(domain: "SFBAudioEngineManager", code: 3, userInfo: [
@@ -1523,7 +1527,7 @@ class SFBAudioEngineManager: NSObject, ObservableObject, AudioPlayer.Delegate {
 
     /// Update EQ settings from EQManager (applies to native SFBAudioEngine EQ)
     func updateEQSettings() {
-        guard yeStream == nil else { return }
+        guard yeStream == nil else { yeUpdateStreamEQ(); return }
         // Enabling EQ during an already-playing track used to do nothing at
         // all: attachEqualizerToEngine only runs at load time and bails unless
         // EQ was already on, so no node existed, and applySFBEQSettings
@@ -2188,6 +2192,8 @@ extension SFBAudioEngineManager {
         let player = AVPlayer(playerItem: item)
         player.automaticallyWaitsToMinimizeStalling = true
         player.volume = min(max(levellingGain, 0), 1) * YeTestMute.factor
+        player.defaultRate = YePlayback.speed
+        item.audioTimePitchAlgorithm = .spectral
         yeStream = player
         yeStreamURL = url
 
@@ -2204,6 +2210,9 @@ extension SFBAudioEngineManager {
         try Task.checkCancellation()
         guard yeStream === player else { throw CancellationError() }
         duration = seconds.isFinite ? seconds : 0
+        yeStreamTrack = try? await asset.loadTracks(withMediaType: .audio).first
+        guard yeStream === player else { throw CancellationError() }
+        yeUpdateStreamEQ()
 
         let center = NotificationCenter.default
         yeStreamObservers.append(center.addObserver(
@@ -2271,7 +2280,74 @@ extension SFBAudioEngineManager {
         isPlaying = true
     }
 
+    /// L'equalizzatore sullo streaming: il filtro si aggancia la prima volta che serve e poi si
+    /// aggiorna al volo.
+    fileprivate func yeUpdateStreamEQ() {
+        guard let item = yeStream?.currentItem, let track = yeStreamTrack, eqManager.isEnabled || yeStreamEQ != nil else { return }
+        let eq = yeStreamEQ ?? YeStreamEQ()
+        let gains = eqManager.currentEQGains, widths = eqManager.currentEQBandwidths
+        eq.update(
+            bands: eqManager.currentEQFrequencies.enumerated().map { i, frequency in
+                .init(frequency: frequency, gain: i < gains.count ? gains[i] : 0, bandwidth: i < widths.count ? widths[i] : 1)
+            },
+            gain: eqManager.globalGain,
+            enabled: eqManager.isEnabled
+        )
+        if yeStreamEQ == nil, let mix = eq.audioMix(for: track) {
+            item.audioMix = mix
+            yeStreamEQ = eq
+            print("🎛️ Equalizzatore agganciato allo streaming")
+        }
+    }
+
+    func yeApplyFade() {
+        yeStream?.volume = min(max(levellingGain, 0), 1) * YeTestMute.factor
+        applyLevellingToMixer()
+    }
+
+    /// La velocità: AVPlayer la cambia da solo, SFBAudioEngine con un nodo nel suo grafo.
+    func yeApplySpeed() {
+        let speed = YePlayback.speed
+        if let stream = yeStream {
+            stream.defaultRate = speed
+            if isPlaying { stream.rate = speed }
+            return
+        }
+        // Il DoP va consegnato così com'è: cambiarne la velocità darebbe solo rumore.
+        guard let player = audioPlayer, loadedDecoder != nil, !loadedDecoderUsesDoP else { return }
+        player.modifyProcessingGraph { engine in
+            let existing = engine.attachedNodes.compactMap { $0 as? AVAudioUnitTimePitch }.first
+            guard speed != 1 || existing != nil else { return }
+            let node = existing ?? AVAudioUnitTimePitch()
+            node.rate = speed
+            node.bypass = speed == 1
+            if existing != nil, engine.inputConnectionPoint(for: node, inputBus: 0) != nil,
+               !engine.outputConnectionPoints(for: node, outputBus: 0).isEmpty { return }
+            // Prima dell'equalizzatore se c'è, altrimenti prima del mixer.
+            var destination: AVAudioNode = engine.mainMixerNode
+            if let eq = engine.inputConnectionPoint(for: destination, inputBus: 0)?.node as? AVAudioUnitEQ { destination = eq }
+            guard let source = engine.inputConnectionPoint(for: destination, inputBus: 0)?.node, source !== node else { return }
+            let format = source.outputFormat(forBus: 0)
+            if existing == nil { engine.attach(node) }
+            do {
+                try ObjCExceptionCatcher.tryCatch({
+                    engine.disconnectNodeInput(destination)
+                    engine.connect(node, to: destination, format: format)
+                    engine.connect(source, to: node, format: format)
+                })
+            } catch {
+                print("⚠️ Velocità non applicata: \(error.localizedDescription)")
+                try? ObjCExceptionCatcher.tryCatch({
+                    engine.disconnectNodeOutput(node)
+                    engine.connect(source, to: destination, format: format)
+                })
+            }
+        }
+    }
+
     fileprivate func yeTeardownStream() {
+        yeStreamEQ = nil
+        yeStreamTrack = nil
         guard let stream = yeStream else { return }
         yeStreamStatusObservation?.invalidate()
         yeStreamStatusObservation = nil

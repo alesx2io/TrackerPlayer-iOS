@@ -94,6 +94,7 @@ class EQManager: ObservableObject {
         eqGraphInputNode = nil
         eqGraphOutputNode = nil
         eqGraphFormat = nil
+        yeSpeedNode = nil
         setupEQNode()
     }
 
@@ -245,9 +246,58 @@ class EQManager: ObservableObject {
 
         // Connect: input -> EQ -> output
         audioEngine.connect(inputNode, to: eqNode, format: format)
-        audioEngine.connect(eqNode, to: outputNode, format: format)
+        if let speedNode = yeSpeedNode(in: audioEngine) {
+            // Ye Player: con una velocità diversa da 1× c'è anche il nodo che la cambia.
+            audioEngine.disconnectNodeInput(speedNode)
+            audioEngine.connect(eqNode, to: speedNode, format: format)
+            audioEngine.connect(speedNode, to: outputNode, format: format)
+        } else {
+            audioEngine.connect(eqNode, to: outputNode, format: format)
+        }
 
         print("✅ EQ node inserted between \(inputNode) and \(outputNode)")
+    }
+
+    // MARK: - Ye Player: velocità e copia dell'equalizzatore
+
+    private var yeSpeedNode: AVAudioUnitTimePitch?
+
+    /// Il nodo della velocità: nasce la prima volta che serve, così chi ascolta a 1× tiene il
+    /// percorso audio di sempre.
+    private func yeSpeedNode(in engine: AVAudioEngine) -> AVAudioUnitTimePitch? {
+        if yeSpeedNode == nil, YePlayback.speed != 1 {
+            let node = AVAudioUnitTimePitch()
+            engine.attach(node)
+            yeSpeedNode = node
+        }
+        yeUpdateSpeedNode()
+        return yeSpeedNode
+    }
+
+    private func yeUpdateSpeedNode() {
+        yeSpeedNode?.rate = YePlayback.speed
+        yeSpeedNode?.bypass = YePlayback.speed == 1
+    }
+
+    /// Applica la velocità al volo. false = il nodo non c'è ancora e il grafo va ricostruito.
+    func yeApplySpeed() -> Bool {
+        yeUpdateSpeedNode()
+        return yeSpeedNode != nil || YePlayback.speed == 1
+    }
+
+    /// Un equalizzatore uguale a quello in uso, per la coda del brano nella dissolvenza.
+    func yeEqualizerCopy() -> AVAudioUnitEQ? {
+        guard isEnabled, let eqNode else { return nil }
+        let copy = AVAudioUnitEQ(numberOfBands: eqNode.bands.count)
+        copy.globalGain = eqNode.globalGain
+        for (new, old) in zip(copy.bands, eqNode.bands) {
+            new.filterType = old.filterType
+            new.frequency = old.frequency
+            new.bandwidth = old.bandwidth
+            new.gain = old.gain
+            new.bypass = old.bypass
+        }
+        return copy
     }
 
     // Expose this for PlayerEngine to use when reconfiguring
