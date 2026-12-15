@@ -104,21 +104,23 @@ struct YeBarsSettingsPage: View {
     var body: some View {
         Form {
             Section {
-                ForEach(YeChromeStyle.allCases) { option in
-                    Button {
-                        withAnimation(.snappy) { chromeRaw = option.rawValue }
-                    } label: {
-                        HStack(spacing: 12) {
-                            VStack(alignment: .leading, spacing: 2) {
-                                Text(option.title).foregroundStyle(.primary)
-                                Text(option.detail).font(.footnote).foregroundStyle(.secondary)
-                            }
-                            Spacer()
-                            if style == option { Image(systemName: "checkmark").foregroundStyle(.tint).fontWeight(.semibold) }
+                // Scelta singola di sistema: spunta, colori e VoiceOver li gestisce iOS (prima era
+                // una lista fatta a mano, con titoli e descrizioni tutti nel colore della tinta).
+                Picker("Stile", selection: Binding(
+                    get: { style },
+                    set: { new in withAnimation(.snappy) { chromeRaw = new.rawValue } }
+                )) {
+                    ForEach(YeChromeStyle.allCases) { option in
+                        VStack(alignment: .leading, spacing: 2) {
+                            Text(option.title)
+                            Text(option.detail).font(.footnote).foregroundStyle(.secondary)
                         }
+                        .tag(option)
+                            .selectionDisabled(option == .native && !YeChromeStyle.nativeAvailable)
                     }
-                    .disabled(option == .native && !YeChromeStyle.nativeAvailable)
                 }
+                .pickerStyle(.inline)
+                .labelsHidden()
             } header: {
                 Text("Stile")
             } footer: {
